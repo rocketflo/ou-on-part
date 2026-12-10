@@ -23,7 +23,7 @@
      p     profil : { axe: 0 à 3 }
      c     1 = coin confidentiel (candidat « pépite »)
      pr    1 = trop près de Paris / déjà connu (léger malus)
-     d     ["long"] = demande au moins 3 jours
+     d     ["long"] = demande au moins 3 jours (les trains de nuit demandent 2 jours et l'option couchette)
      l     idées de logement
      x     accroche
      ap    1 = temps de trajet approximatif (non revérifié en déc. 2026)
@@ -33,7 +33,7 @@
    estimations (train A/R pour 2 + 1 nuit + repas). Tout est indicatif.
    ========================================================= */
 
-const VERIFIES = ["bruges","cologne","bale","lausanne","stuttgart","barcelone","somme","perche","vezelay","laon","dieppe","nivernais","ardennes","briare","jura","granville","croisic"];
+const VERIFIES = ["nice","aveyron","bruges","cologne","bale","lausanne","stuttgart","barcelone","somme","perche","vezelay","laon","dieppe","nivernais","ardennes","briare","jura","granville","croisic"];
 
 const DESTINATIONS = [
   // ---------- GARE DU NORD ----------
@@ -105,8 +105,8 @@ const DESTINATIONS = [
   {id:"amboise", n:"Amboise", g:"Paris Austerlitz", a:"Amboise", t:125, ap:1, tr:"TER", r:"CVL", km:null, vv:1, b:[350,600], p:{cu:3,ga:1,de:1}, l:["chambre troglodyte","maison vigneronne"], x:"Léonard de Vinci y a fini ses jours à inventer des trucs. Toi, tu peux y inventer un pique-nique."},
   {id:"sologne", n:"Sologne", g:"Paris Austerlitz", a:"Lamotte-Beuvron ou Salbris", t:90, ap:1, tr:"TER", r:"CVL", km:170, c:1, b:[300,550], p:{na:3,de:2,in:1}, l:["cabane sur pilotis au bord d'un étang","lodge en forêt"], x:"Des étangs, des cerfs et une tarte Tatin née d'une erreur. La région de l'échec réussi."},
   {id:"bourges", n:"Bourges & ses marais", g:"Paris Austerlitz", a:"Bourges", t:120, ap:1, tr:"TER", r:"CVL", km:240, c:1, b:[250,450], p:{cu:2,na:1,de:1,vi:1}, l:["maison à pans de bois","cabane dans les marais"], x:"Une cathédrale gigantesque, des potagers sur l'eau en pleine ville, et une ville qui ignore qu'elle est jolie."},
-  {id:"briancon", ot:"Briançon", n:"Train de nuit vers Briançon", g:"Paris Austerlitz", a:"Briançon", t:660, ap:1, tr:"NUIT", r:"PACA", km:null, d:["long"], b:[700,1200], p:{ac:3,na:3,in:3}, l:["chalet d'alpage","refuge gardé"], x:"Tu t'endors à Austerlitz, tu te réveilles dans les Alpes. Téléportation homologuée."},
-  {id:"ariege", ot:"Ax-les-Thermes", n:"Train de nuit vers l'Ariège", g:"Paris Austerlitz", a:"Ax-les-Thermes", t:600, ap:1, tr:"NUIT", r:"OCC", km:null, d:["long"], b:[600,1100], p:{ac:2,na:3,de:2,in:2}, l:["cabane de berger","gîte avec bains chauds"], x:"Couchette, réveil en pleine montagne, bains chauds le soir. Le week-end que tu racontes encore en mars."},
+  {id:"briancon", ot:"Briançon", n:"Briançon, en train de nuit", g:"Paris Austerlitz", a:"Briançon", t:660, ap:1, tr:"NUIT", r:"PACA", km:null, b:[700,1200], p:{ac:3,na:3,in:3}, l:["chalet d'alpage","refuge gardé"], x:"Tu t'endors à Austerlitz, tu te réveilles dans les Alpes. Téléportation homologuée."},
+  {id:"ariege", ot:"Foix", n:"L'Ariège, en train de nuit", g:"Paris Austerlitz", a:"Foix (ligne vers Ax suspendue depuis février 2026, à vérifier)", t:560, ap:1, tr:"NUIT", r:"OCC", km:null, b:[600,1100], p:{ac:2,na:3,de:2,in:2}, l:["cabane de berger","gîte avec bains chauds"], x:"Couchette, réveil en pleine montagne, bains chauds le soir. Le week-end que tu racontes encore en mars."},
 
   // ---------- GARE DE LYON / BERCY ----------
   {id:"fontainebleau", n:"Fontainebleau & Moret", g:"Paris Gare de Lyon", a:"Fontainebleau-Avon", t:40, ap:1, tr:"IDF", r:"IDF", km:70, vv:1, pr:1, b:[200,380], p:{ac:2,na:2,cu:1}, l:["gîte de grimpeurs","chambre d'hôtes à Moret-sur-Loing"], x:"Des rochers posés là comme si un géant avait renversé son sac. Des grimpeurs du monde entier viennent les tripoter."},
@@ -127,6 +127,17 @@ const DESTINATIONS = [
   {id:"marseille", n:"Marseille & Calanques", g:"Paris Gare de Lyon", a:"Marseille Saint-Charles", t:200, ap:1, tr:"TGV", r:"PACA", km:null, b:[700,1300], p:{na:2,vi:2,ac:2,ga:2}, l:["cabanon dans une calanque","appartement au Panier"], x:"Les Calanques à pied, puis une bouillabaisse qui exige un débat préalable sur la recette."},
   {id:"avignon", n:"Avignon & Luberon", g:"Paris Gare de Lyon", a:"Avignon TGV", t:160, ap:1, tr:"TGV", r:"PACA", km:null, b:[600,1100], p:{cu:3,ga:2,de:1}, l:["mas provençal avec piscine","chambre dans les remparts"], x:"Les papes y ont vécu soixante-dix ans. Le pont, lui, s'arrête au milieu, et c'est voulu."},
   {id:"geneve", n:"Genève & lac Léman", g:"Paris Gare de Lyon", a:"Genève Cornavin", t:190, ap:1, tr:"INTL", r:"INTL", km:null, b:[900,1500], p:{vi:2,na:2,de:2}, l:["chambre avec vue sur le jet d'eau","chalet côté Salève"], x:"Lac, montagnes, chocolat, et un jet d'eau de 140 mètres qui ne sert absolument à rien."},
+
+  // ---------- TRAINS DE NUIT (option « train couchette ») et longues distances ----------
+  {id:"nice", ot:"Nice", n:"Nice, en train de nuit", g:"Paris Austerlitz", a:"Nice-Ville", t:734, tr:"NUIT", r:"PACA", km:null, b:[700,1200], p:{vi:2,de:2,na:1,ga:1,in:1}, l:["chambre avec vue sur la baie des Anges","appartement dans le Vieux-Nice"], x:"Tu t'endors à Austerlitz, tu te réveilles devant la Méditerranée. Le petit-déjeuner a un goût de socca."},
+  {id:"pyrenees", ot:"Cauterets", n:"Pyrénées, en train de nuit", g:"Paris Austerlitz", a:"Lourdes ou Tarbes", t:620, ap:1, tr:"NUIT", r:"OCC", km:null, c:1, b:[600,1000], p:{na:3,ac:3,de:1}, l:["chalet à Cauterets","refuge au pont d'Espagne"], x:"Couchette, réveil au pied des montagnes, cascades à la place du café. Les isards ne disent pas bonjour, c'est normal."},
+  {id:"collioure", ot:"Collioure", n:"Collioure, en train de nuit", g:"Paris Austerlitz", a:"Collioure (ligne Paris–Cerbère)", t:660, ap:1, tr:"NUIT", r:"OCC", km:null, b:[650,1100], p:{de:2,cu:2,na:2,ga:1}, l:["maison de pêcheur catalane","chambre avec vue sur le clocher-phare"], x:"Un clocher les pieds dans l'eau, des anchois, et des peintres qui s'y sont tous arrêtés. Ligne quotidienne surtout en été."},
+  {id:"aveyron", ot:"Conques", n:"Aveyron & Conques, en train de nuit", g:"Paris Austerlitz", a:"Rodez", t:701, tr:"NUIT", r:"OCC", km:null, c:1, b:[550,950], p:{cu:2,na:2,ga:2,in:1}, l:["chambre d'hôtes dans un buron","maison de pierre à Conques"], x:"Le musée Soulages, l'aligot qui file sur deux mètres et Conques, village de carte postale. Le train ne circule pas tous les jours."},
+  {id:"rocamadour", ot:"Rocamadour", n:"Rocamadour & Padirac, en train de nuit", g:"Paris Austerlitz", a:"Rocamadour-Padirac", t:560, ap:1, tr:"NUIT", r:"OCC", km:null, c:1, b:[550,950], p:{in:2,cu:2,na:2}, l:["cabane perchée dans le causse","gîte en pierre sèche"], x:"Une ville accrochée à la falaise et une rivière souterraine qu'on visite en barque. Le Lot fait les choses en vertical."},
+  {id:"toulouse", n:"Toulouse", g:"Paris Montparnasse", a:"Toulouse-Matabiau", t:265, ap:1, tr:"TGV", r:"OCC", km:null, b:[550,950], p:{vi:3,ga:2,cu:1}, l:["appartement en brique rose","chambre au bord de la Garonne"], x:"La ville rose, où le cassoulet est un sujet sérieux et où l'on te répondra « peuchère » sans que tu saches pourquoi."},
+  {id:"sete", n:"Sète", g:"Paris Gare de Lyon", a:"Sète (via Montpellier)", t:230, ap:1, tr:"TGV", r:"OCC", km:null, c:1, b:[550,950], p:{ga:3,de:2,na:1,in:1}, l:["maison de pêcheur sur un canal","cabane sur l'étang de Thau"], x:"Des joutes nautiques où l'on se fait tomber à l'eau avec une lance, des tielles et des huîtres de Bouzigues. Sète ne fait rien comme les autres."},
+  {id:"nimes", ot:"Nîmes", n:"Nîmes & pont du Gard", g:"Paris Gare de Lyon", a:"Nîmes Centre", t:175, ap:1, tr:"TGV", r:"OCC", km:null, b:[500,850], p:{cu:3,de:1,na:1}, l:["chambre dans un hôtel particulier","mas au bord du Gardon"], x:"Des arènes romaines en état de marche et un aqueduc qui tient debout depuis 2 000 ans. Les Romains bâtissaient pour durer, toi tu pars trois jours."},
+  {id:"camargue", ot:"Arles", n:"Arles & Camargue", g:"Paris Gare de Lyon", a:"Arles (via Avignon)", t:225, ap:1, tr:"TGV", r:"PACA", km:null, vv:1, c:1, b:[550,950], p:{na:3,cu:2,in:1}, l:["mas camarguais","cabane de gardian"], x:"Des flamants roses, des chevaux blancs et des taureaux noirs : la Camargue a choisi sa palette et n'en démord pas."},
 
   // ---------- GARE DE L'EST ----------
   {id:"reims", n:"Reims", g:"Paris Est", a:"Reims", t:46, ap:1, tr:"TGV", r:"GE", km:145, b:[300,550], p:{ga:3,cu:2,vi:1}, l:["chambre dans une maison de champagne","appartement près de la cathédrale"], x:"Des crayères creusées par les Romains, qu'on visite une coupe à la main. Les Romains auraient approuvé."},
@@ -273,6 +284,15 @@ const SANS_VELO = {
 /* ---------- DOS DES CARTES : « À ne pas manquer » ----------
    wp = recherche Wikipédia pour la photo ; f = trois incontournables */
 const ENVIE = {
+  nice:{wp:"Promenade des Anglais", f:["La promenade des Anglais au réveil","Le marché du cours Saleya","La colline du Château et sa vue"]},
+  pyrenees:{wp:"Pont d'Espagne", f:["Le pont d'Espagne et ses cascades","Le lac de Gaube","Le cirque de Gavarnie"]},
+  collioure:{wp:"Collioure", f:["Le clocher-phare les pieds dans l'eau","Une dégustation d'anchois","Le chemin du fauvisme, sur les pas de Matisse et Derain"]},
+  aveyron:{wp:"Conques", f:["L'abbatiale de Conques","Le musée Soulages à Rodez","Un aligot dans l'Aubrac"]},
+  rocamadour:{wp:"Rocamadour", f:["La cité accrochée à la falaise","Le gouffre de Padirac en barque","Un cabécou, le petit fromage de chèvre local"]},
+  toulouse:{wp:"Capitole de Toulouse", f:["La place du Capitole","Le couvent des Jacobins","Un cassoulet, sans débat"]},
+  sete:{wp:"Sète", f:["Les canaux et le quartier haut","Le mont Saint-Clair","Une tielle, tourte au poulpe"]},
+  nimes:{wp:"Pont du Gard", f:["Le pont du Gard","Les arènes de Nîmes","La Maison carrée"]},
+  camargue:{wp:"Camargue", f:["Les flamants roses du parc ornithologique","Les arènes et les Alyscamps d'Arles","Les Saintes-Maries-de-la-Mer"]},
   somme:{wp:"Baie de Somme", f:["Les phoques à marée basse, pointe du Hourdel","Le petit train à vapeur de la baie","Le Crotoy au coucher du soleil"]},
   amiens:{wp:"Hortillonnages d'Amiens", f:["Les hortillonnages en barque","La plus vaste cathédrale gothique de France","Le quartier Saint-Leu et ses canaux"]},
   lille:{wp:"Vieux-Lille", f:["Les façades flamandes du Vieux-Lille","Une gaufre fourrée chez Méert","La Piscine de Roubaix, musée Art déco"]},
@@ -334,7 +354,7 @@ const ENVIE = {
   sologne:{wp:"Sologne", f:["Les étangs au lever du jour","La tarte Tatin à Lamotte-Beuvron","Le domaine de Chambord, tout proche"]},
   bourges:{wp:"Marais de Bourges", f:["La cathédrale Saint-Étienne","Les marais en barque","Le palais Jacques-Cœur"]},
   briancon:{wp:"Briançon", f:["La cité Vauban","Les randonnées du Briançonnais","Les bains du Monêtier"]},
-  ariege:{wp:"Ax-les-Thermes", f:["Le bassin des Ladres, bain de pieds chaud en pleine rue","Les randonnées autour d'Ax","Le château de Montségur"]},
+  ariege:{wp:"Château de Foix", f:["Le château de Foix","La grotte de Niaux et ses peintures préhistoriques","Le château de Montségur"]},
   fontainebleau:{wp:"Forêt de Fontainebleau", f:["Le château de Fontainebleau","Les blocs de grès de la forêt","Moret-sur-Loing au bord de l'eau"]},
   provins:{wp:"Provins", f:["Les remparts et la tour César","Les souterrains","Le spectacle des chevaliers"]},
   briare:{wp:"Pont-canal de Briare", f:["Le pont-canal à pied","Le musée des Émaux","La Loire jusqu'à Gien"]},

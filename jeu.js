@@ -13,14 +13,12 @@ const AXE_ENVIE = {
 const CALCULS = ["Consultation des vaches","Pesée des fromages","Interrogatoire du contrôleur","Comparaison des peignoirs","Mesure du dénivelé","Impression des billets"];
 
 const KM  = [80, 150, 250, 999];
-const TPS = [90, 120, 180, 99999];
+const HEURES = [60, 90, 120, 150, 180, 210, 240, 270, 300];   // temps de train max, choisi au sélecteur
+const fmtH = m => `${Math.floor(m/60)} h${m%60 ? " " + (m%60) : ""}`;
 const BUD = [300, 600, 1000, 999999];
 const MODES  = ["À vélo depuis Paris","Train + vélo","Sans vélo"];
 const BUDGETS = ["Moins de 300 €","300 à 600 €","600 à 1 000 €","On ne compte pas"];
-const RAYONS = {
-  velo:  ["80 km","150 km","250 km","Sans limite"],
-  train: ["1 h 30","2 h","3 h","Peu importe"]
-};
+const RAYONS = { velo: ["80 km","150 km","250 km","Sans limite"] };
 const JOURS_TXT = ["", "Aller-retour dans la journée", "Un week-end", "Un long week-end", "Un très long week-end", "Presque des vacances"];
 
 /* ---------------- État ---------------- */
@@ -28,7 +26,7 @@ const S = {
   ecran: "accueil",
   solo: false,          // false = même téléphone (parcours principal) ; true = chacun son lien
   invite: false,
-  cadre: [null, null, 2, null],   // [mode, rayon, jours (1-5), budget]
+  cadre: [null, null, 2, null, 0],   // [mode, rayon (km ou heures), jours (1-5), budget, couchette 0/1]
   nomA: "", nomB: "",
   repA: [], repB: [],
   joueur: "A", scene: 0,
@@ -41,6 +39,7 @@ const $app = () => document.getElementById("app");
 const typo = s => String(s).replace(/ ([:;!?»])/g, "\u202F$1").replace(/« /g, "«\u202F");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sansVelo = () => S.cadre[0] === 2;
+const couchette = () => S.cadre[0] !== 0 && S.cadre[4] === 1;
 const nomDe = j => j === "A" ? S.nomA : S.nomB;
 
 /* ---------------- Scènes (variantes sans vélo) ---------------- */
@@ -72,8 +71,8 @@ function lireLien(){
   if (!location.hash || location.hash.length < 3) return;
   const p = new URLSearchParams(location.hash.slice(1));
   const c = p.get("c"), ra = p.get("ra");
-  if (!c || !ra || c.length !== 4) return;
-  S.cadre = c.split("").map(Number);
+  if (!c || !ra || c.length < 4) return;
+  S.cadre = c.padEnd(5, "0").split("").map(Number);
   if (!(S.cadre[2] >= 1 && S.cadre[2] <= 5)) S.cadre[2] = 2;
   S.nomA = p.get("a") || "Joueur 1";
   S.repA = ra.split("").map(Number);
@@ -120,24 +119,25 @@ function choisirLogement(d, indices){
 function budgetDe(d){
   const jours = S.cadre[2], nuits = Math.max(jours - 1, 0);
   const train = S.cadre[0] === 0 ? 0 : 0.4;
-  const f = train + (nuits ? 0.6 * nuits : 0.2);
+  // train de nuit : la première nuit se passe en couchette (≈ 15 % du budget de base au lieu d'une nuit sur place)
+  const f = d.tr === "NUIT" ? train + 0.15 + 0.6 * Math.max(nuits - 1, 0) : train + (nuits ? 0.6 * nuits : 0.2);
   return [d.b[0]*f, d.b[1]*f];
 }
 function dansBudget(d, marge = 1){ return budgetDe(d)[0] <= BUD[S.cadre[3]] * marge; }
 function dansCadre(d){
   const jours = S.cadre[2];
+  if (d.tr === "NUIT") return couchette() && jours >= 2;
   if (d.d && d.d.includes("long") && jours < 3) return false;
   if (S.cadre[0] === 0){
     const cap = jours === 1 ? Math.min(KM[S.cadre[1]], 60) : KM[S.cadre[1]];
     return d.km != null && d.km <= cap;
   }
-  const cap = jours === 1 ? Math.min(TPS[S.cadre[1]], 90) : TPS[S.cadre[1]];
-  return d.t <= cap;
+  return d.t <= HEURES[S.cadre[1]];
 }
 function dansCadreLarge(d){
+  if (d.tr === "NUIT") return couchette();
   if (S.cadre[0] === 0) return true;
-  const cap = TPS[S.cadre[1]];
-  return cap > 9000 || d.t <= cap + 180;
+  return d.t <= HEURES[S.cadre[1]] + 180;
 }
 
 /* Une fiche adaptée au mode choisi (textes sans vélo) */
@@ -161,6 +161,7 @@ function calculerVerdict(){
     else s = 0.6*Math.min(sA,sB) + 0.4*(sA+sB)/2;
     if (!sansVelo() && d.vv) s += S.cadre[0] === 0 ? 0.05 : 0.03;
     if (d.pr) s -= 0.1;
+    if (couchette() && d.tr === "NUIT") s += 0.08;   // couchette cochée exprès : les trains de nuit remontent
     s += hasard(d.id + graine) * 0.05;
     return {d, s};
   }).sort((x,y) => y.s - x.s);
@@ -170,8 +171,8 @@ function calculerVerdict(){
   const match  = prendre(d => dansCadre(d) && dansBudget(d)) || prendre(d => dansCadre(d)) || prendre(() => true);
   const pepite = prendre(d => d.c && dansCadre(d) && dansBudget(d, 1.25)) || prendre(d => d.c && dansCadreLarge(d)) || prendre(d => dansCadre(d));
   // Le gros coup : on privilégie ce qui est nettement plus loin ou plus cher que le cadre
-  const capT = TPS[S.cadre[1]] > 9000 ? 240 : TPS[S.cadre[1]], capB = BUD[S.cadre[3]] > 99999 ? 1200 : BUD[S.cadre[3]];
-  const ampleur = d => Math.min(Math.max((d.t - capT)/150, 0), 1) + Math.min(Math.max((budgetDe(d)[0] - capB)/capB, 0), 1) + (d.tr === "INTL" || d.tr === "NUIT" ? 0.3 : 0);
+  const capT = S.cadre[0] === 0 ? 120 : HEURES[S.cadre[1]], capB = BUD[S.cadre[3]] > 99999 ? 1200 : BUD[S.cadre[3]];
+  const ampleur = d => (d.tr === "NUIT" ? 0.6 : Math.min(Math.max((d.t - capT)/150, 0), 1)) + Math.min(Math.max((budgetDe(d)[0] - capB)/capB, 0), 1) + (d.tr === "INTL" || d.tr === "NUIT" ? 0.3 : 0);
   const grosNotes = notes.filter(n => !pris.has(n.d.id) && dansCadreLarge(n.d) && (!dansCadre(n.d) || !dansBudget(n.d)))
     .map(n => ({d:n.d, s:n.s + 0.18*ampleur(n.d)})).sort((x,y) => y.s - x.s);
   const gros = (grosNotes[0] && grosNotes[0].d) || prendre(() => true);
@@ -256,14 +257,8 @@ const ECRANS = {
 
   billet(){
     const c = S.cadre, mode = c[0];
-    const rayons = mode === 0 ? RAYONS.velo : RAYONS.train;
     const chips = (idx, opts) => opts.map((o,k) => `<button type="button" class="puce ${c[idx]===k?"on":""}" onclick="regler(${idx},${k})" aria-pressed="${c[idx]===k}">${o}</button>`).join("");
-    const manque = [];
-    if (!S.nomA.trim()) manque.push("ton prénom");
-    if (!S.solo && !S.nomB.trim()) manque.push("le second prénom");
-    if (mode == null) manque.push("le vélo");
-    if (c[1] == null) manque.push(mode === 0 ? "la distance" : "le temps de train");
-    if (c[3] == null) manque.push("le budget");
+    const alerte = alerteDistance();
     return `
     <p class="etape">Manche 1 sur 3 : le cadre du séjour</p>
     <form class="billet" onsubmit="event.preventDefault(); composter()">
@@ -280,19 +275,23 @@ const ECRANS = {
         </div>
       </fieldset>
       <fieldset class="zone"><legend>Le vélo</legend><div class="puces">${chips(0, MODES)}</div></fieldset>
-      <fieldset class="zone"><legend>${mode === 0 ? "Distance maximum, à vélo" : "Temps de train maximum"}</legend>
-        ${mode == null ? `<p class="aide">Choisis d'abord pour le vélo.</p>` : `<div class="puces">${chips(1, rayons)}</div>`}</fieldset>
       <fieldset class="zone"><legend>Nombre de jours</legend>
-        <div class="jours">
-          <button type="button" class="pas" onclick="jours(-1)" aria-label="Un jour de moins" ${c[2]<=1?"disabled":""}>−</button>
-          <output><b>${c[2]}</b><span>${c[2] > 1 ? "jours" : "jour"}</span></output>
-          <button type="button" class="pas" onclick="jours(1)" aria-label="Un jour de plus" ${c[2]>=5?"disabled":""}>+</button>
-        </div>
+        ${pas("jours", c[2], c[2] > 1 ? "jours" : "jour", c[2] <= 1, c[2] >= 5, "Un jour de moins", "Un jour de plus")}
         <p class="aide">${JOURS_TXT[c[2]]}</p></fieldset>
+      <fieldset class="zone"><legend>${mode === 0 ? "Distance maximum, à vélo" : "Temps de train maximum"}</legend>
+        ${mode == null ? `<p class="aide">Dis-nous d'abord si le vélo vient.</p>`
+          : mode === 0 ? `<div class="puces">${chips(1, RAYONS.velo)}</div>`
+          : `${pas("heures", fmtH(HEURES[c[1]]).replace(/ h.*/, ""), HEURES[c[1]] % 60 ? "h 30" : "h", c[1] <= 0, c[1] >= HEURES.length - 1, "Une demi-heure de moins", "Une demi-heure de plus")}
+             <button type="button" class="interrupteur ${c[4] ? "on" : ""}" role="switch" aria-checked="${!!c[4]}" onclick="regler(4, ${c[4] ? 0 : 1})">
+               <span class="bascule" aria-hidden="true"></span>
+               <span><b>Train couchette</b><br>On dort dans le train la première nuit. Ça ouvre les trains de nuit${c[2] < 2 ? ", à partir de 2 jours" : ""}.</span>
+             </button>`}
+        ${alerte ? `<p class="alerte">${alerte}</p>` : ""}
+      </fieldset>
       <fieldset class="zone"><legend>Budget pour deux, tout compris</legend><div class="puces">${chips(3, BUDGETS)}</div></fieldset>
       <div class="billet-pied">
-        <button class="btn btn-go" id="compo" type="submit" ${manque.length ? "disabled" : ""}>Composter le billet</button>
-        <p class="aide" id="manque">${manque.length ? "Il manque " + manque.join(", ") + "." : "Tout est bon. Les questions personnelles commencent juste après."}</p>
+        <button class="btn btn-go" id="compo" type="submit" ${manque() ? "disabled" : ""}>Composter le billet</button>
+        <p class="aide" id="manque">${manque() || "Billet complet. Le composteur trépigne."}</p>
       </div>
     </form>
     <button class="retour" onclick="aller('accueil')">Retour à l'accueil</button>`;
@@ -341,7 +340,7 @@ const ECRANS = {
   },
 
   invite(){
-    const r = S.cadre[0] === 0 ? RAYONS.velo : RAYONS.train;
+    const r = RAYONS.velo;
     return `
     <section class="accueil">
       <div class="affiche"><div class="ticket-hero petit">
@@ -350,7 +349,7 @@ const ECRANS = {
         <h1>On part&nbsp;?</h1>
         <ul class="recap">
           <li>${MODES[S.cadre[0]]}</li>
-          <li>${r[S.cadre[1]]}${S.cadre[0] === 0 ? " à vélo" : " de train"} maximum</li>
+          <li>${S.cadre[0] === 0 ? r[S.cadre[1]] + " à vélo" : fmtH(HEURES[S.cadre[1]]) + " de train"} maximum${couchette() ? ", train couchette accepté" : ""}</li>
           <li>${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</li>
           <li>${BUDGETS[S.cadre[3]]}</li>
         </ul>
@@ -588,14 +587,50 @@ const APRES = {
   }
 };
 
+/* ---------------- Billet : aides ---------------- */
+function pas(nom, valeur, unite, minOk, maxOk, moins, plus){
+  return `<div class="jours">
+    <button type="button" class="pas" onclick="${nom}(-1)" aria-label="${moins}" ${minOk?"disabled":""}>−</button>
+    <output><b>${valeur}</b><span>${unite}</span></output>
+    <button type="button" class="pas" onclick="${nom}(1)" aria-label="${plus}" ${maxOk?"disabled":""}>+</button>
+  </div>`;
+}
+// Le premier élément manquant, dit avec le ton du jeu
+function manque(){
+  const c = S.cadre;
+  if (!S.nomA.trim() || (!S.solo && !S.nomB.trim())) return S.solo ? "Le contrôleur demande ton prénom. Il insiste." : "Le contrôleur demande vos deux prénoms. Il insiste.";
+  if (c[0] == null) return "Et le vélo ? Il attend dans l'entrée, il veut savoir s'il vient.";
+  if (c[1] == null) return "Combien de kilomètres avant que les mollets déposent un préavis de grève ?";
+  if (c[3] == null) return "Le budget, même au doigt mouillé. Personne ne juge, à part le pigeon.";
+  return "";
+}
+// « Ah ouais ? » : beaucoup de train pour peu de jours, sans couchette
+function alerteDistance(){
+  const c = S.cadre;
+  if (c[0] == null || c[0] === 0 || c[1] == null || c[4]) return "";
+  const h = HEURES[c[1]] / 60, j = c[2];
+  if (h <= j * 2) return "";
+  return j === 1
+    ? `Ah ouais ? ${fmtH(HEURES[c[1]])} de train pour une seule journée ? Vous allez surtout visiter le wagon-bar.`
+    : `Ah ouais ? ${fmtH(HEURES[c[1]])} de train pour ${j} jours ? Ça fait loin pour pas longtemps, quand même. Le train couchette peut vous faire gagner une nuit.`;
+}
+
 /* ---------------- Actions ---------------- */
 function demarrer(solo){ S.solo = solo; S.invite = false; aller("billet"); }
-function regler(i, k){ S.cadre[i] = k; if (i === 0) S.cadre[1] = null; rendre(); }
+function regler(i, k){
+  const avant = S.cadre[0];
+  S.cadre[i] = k;
+  if (i === 0 && (k === 0) !== (avant === 0)) { S.cadre[1] = k === 0 ? null : 2; }   // km à vélo, ou heures de train (2 h par défaut)
+  if (i === 0 && avant == null && k !== 0) S.cadre[1] = 2;
+  if (i === 0 && k === 0) S.cadre[4] = 0;
+  rendre();
+}
 function jours(n){ S.cadre[2] = Math.min(5, Math.max(1, S.cadre[2] + n)); rendre(); }
+function heures(n){ S.cadre[1] = Math.min(HEURES.length - 1, Math.max(0, S.cadre[1] + n)); rendre(); }
 function majBouton(){
-  const ok = S.nomA.trim() && (S.solo || S.nomB.trim()) && S.cadre[0] != null && S.cadre[1] != null && S.cadre[3] != null;
-  document.getElementById("compo").disabled = !ok;
-  if (ok) document.getElementById("manque").textContent = "Tout est bon. Les questions personnelles commencent juste après.";
+  const m = manque();
+  document.getElementById("compo").disabled = !!m;
+  document.getElementById("manque").textContent = m || "Billet complet. Le composteur trépigne.";
 }
 function composter(){
   S.nomA = S.nomA.trim(); S.nomB = S.nomB.trim();

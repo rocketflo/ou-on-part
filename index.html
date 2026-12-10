@@ -98,6 +98,14 @@ a.btn{color:var(--prune)}
 .jours output b{font:400 56px/1 var(--affiche)}
 .jours output span{font-weight:500}
 .aide{margin:8px 0 0; font-size:14px; clear:both}
+.interrupteur{display:flex; align-items:flex-start; gap:14px; width:100%; text-align:left; margin-top:16px; padding:14px; border-radius:16px; border:2.5px solid var(--prune); background:var(--blanc); font-size:15px; line-height:1.35}
+.interrupteur b{font-size:16px}
+.bascule{flex:none; width:50px; height:30px; border-radius:30px; background:rgba(58,29,78,.2); position:relative; margin-top:2px; transition:background .2s}
+.bascule::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:var(--blanc); border:2px solid var(--prune); transition:left .2s}
+.interrupteur.on{background:var(--jaune)}
+.interrupteur.on .bascule{background:var(--prune)}
+.interrupteur.on .bascule::after{left:23px}
+.alerte{margin:14px 0 0; padding:12px 14px; background:var(--orange); border:2.5px solid var(--prune); border-radius:14px; font-weight:500; transform:rotate(-1deg)}
 .billet-pied{padding:18px 22px 22px; background:var(--blanc); border-top:2.5px dashed rgba(58,29,78,.35); display:flex; flex-direction:column; gap:10px}
 .billet::after{content:"Composté"; position:absolute; left:50%; top:46%; translate:-50% -50%; rotate:-14deg; scale:2.4; opacity:0;
   font:400 44px var(--affiche); color:var(--orange); border:5px solid var(--orange); border-radius:14px; padding:2px 18px; pointer-events:none; background:rgba(255,255,255,.7)}
