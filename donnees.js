@@ -1,5 +1,5 @@
 /* =========================================================
-   « Où on part ? » — CONTENU DU JEU
+   « Où qu'on va ? » — CONTENU DU JEU
    ---------------------------------------------------------
    Tu peux éditer ce fichier sans toucher à jeu.js.
 

@@ -1,5 +1,5 @@
 /* =========================================================
-   « Où on part ? » — MOTEUR DU JEU
+   « Où qu'on va ? » — MOTEUR DU JEU
    Aucune donnée ne quitte le navigateur : tout tient dans le lien.
    ========================================================= */
 
@@ -10,6 +10,25 @@ const AXE_ENVIE = {
   vi:"une terrasse bruyante", ga:"manger jusqu'à 15 h", cu:"lire tous les panneaux du musée",
   in:"dormir dans un endroit louche"
 };
+// « Qu'est-ce qui pourrait le convaincre ? » : l'argument principal, puis l'argument de secours
+const ARGUMENT = {
+  de:"lui promettre une baignoire et zéro réveil",
+  ac:"lui montrer une côte sur une carte, sans préciser le pourcentage",
+  na:"lui jurer que le réseau ne passe pas là-bas",
+  vi:"lui parler d'une terrasse où il se passe toujours quelque chose",
+  ga:"lui décrire le fromage local, lentement, avec les mains",
+  cu:"lui glisser qu'il y a un panneau explicatif de trois pages",
+  in:"lui dire que la chambre était une prison au XIXe siècle"
+};
+const SECOURS = {
+  de:"un plaid", ac:"un sommet", na:"un arbre centenaire", vi:"un marché bondé",
+  ga:"une boulangerie", cu:"une cathédrale", in:"un musée improbable"
+};
+function convaincre(p){
+  const top = AXES.map(a => [a, p[a]]).sort((x,y) => y[1]-x[1]);
+  const arg = ARGUMENT[top[0][0]];
+  return `${arg.charAt(0).toUpperCase() + arg.slice(1)}. Si ça ne suffit pas, sortir l'argument ultime : ${SECOURS[top[1][0]]}.`;
+}
 const CALCULS = ["Consultation des vaches","Pesée des fromages","Interrogatoire du contrôleur","Comparaison des peignoirs","Mesure du dénivelé","Impression des billets"];
 
 const KM  = [80, 150, 250, 999];
@@ -252,7 +271,7 @@ const ECRANS = {
         <div class="ticket-hero">
           <span class="trou t1"></span><span class="trou t2"></span>
           <p class="hero-mini">Guichet des départs improbables</p>
-          <h1>Où on part&nbsp;?</h1>
+          <h1>Où qu'on va&#8239;?</h1>
           <p class="hero-trajet"><span>Paris</span><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M0 6h52m-6-5 6 5-6 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>On verra bien</span></p>
           ${tampon("Valable pour deux")}
         </div>
@@ -275,7 +294,7 @@ const ECRANS = {
     <form class="billet" onsubmit="event.preventDefault(); composter()">
       <div class="billet-tete">
         <span class="trou t1"></span><span class="trou t2"></span>
-        <h2>Billet de week-end</h2>
+        <h2>Billet de week&#8209;end</h2>
         <p>Départ : Paris, toutes gares</p>
       </div>
       <fieldset class="zone">
@@ -357,7 +376,7 @@ const ECRANS = {
       <div class="affiche"><div class="ticket-hero petit">
         <span class="trou t1"></span><span class="trou t2"></span>
         <p class="hero-mini">Invitation de ${esc(S.nomA)}</p>
-        <h1>On part&nbsp;?</h1>
+        <h1>On y va&#8239;?</h1>
         <ul class="recap">
           <li>${MODES[S.cadre[0]]}</li>
           <li>${S.cadre[0] === 0 ? r[S.cadre[1]] + " à vélo" : fmtH(HEURES[S.cadre[1]]) + " de train"} maximum${couchette() ? ", train couchette accepté" : ""}</li>
@@ -446,6 +465,10 @@ const ECRANS = {
     <section class="duo">
       <p class="compat">Compatibilité week-end <b>${dz.compat} %</b></p>
       <div class="profils">${barres(pa, S.nomA)}${barres(pb, S.nomB)}</div>
+      <div class="convaincre">
+        <p><b>Qu'est-ce qui pourrait convaincre ${esc(S.nomA)}&#8239;?</b> ${typo(convaincre(pa))}</p>
+        <p><b>Qu'est-ce qui pourrait convaincre ${esc(S.nomB)}&#8239;?</b> ${typo(convaincre(pb))}</p>
+      </div>
       ${dz.lignes.length ? `<div class="desaccords">${dz.lignes.map(l => `<p>${l}</p>`).join("")}
         <button class="btn btn-go btn-petit" onclick="ouvrirMediation()">Régler ça par une médiation</button>
         ${bonusPossible() ? `<button class="btn btn-ligne btn-petit" onclick="lancerBonus()">Départagez-nous en 4 questions</button>` : ""}</div>`
@@ -468,7 +491,7 @@ const ECRANS = {
     <div class="confettis" aria-hidden="true">${confettis}</div>
     <section class="final">
       <p class="etape">C'est décidé</p>
-      <h1 class="geant">${esc(S.nomA)} et ${esc(S.nomB)}, cap sur ${esc(OT_PROPRE(d.n))}&nbsp;!</h1>
+      <h1 class="geant">${esc(S.nomA)} et ${esc(S.nomB)}, cap sur ${esc(OT_PROPRE(d.n))}&#8239;!</h1>
       <div class="billet billet-final">
         <div class="billet-tete">
           <span class="trou t1"></span><span class="trou t2"></span>
@@ -815,7 +838,7 @@ function choisir(k){
 function annoncer(){
   const d = S.final;
   const texte = `C'est décidé, cap sur ${OT_PROPRE(d.n)} ! Départ ${d.g}, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}.`;
-  if (navigator.share){ navigator.share({title:"Où on part ?", text:texte}).catch(() => {}); return; }
+  if (navigator.share){ navigator.share({title:"Où qu'on va ?", text:texte}).catch(() => {}); return; }
   navigator.clipboard.writeText(texte).then(() => toast("Message copié. Colle-le où tu veux."), () => toast(texte));
 }
 
@@ -853,11 +876,11 @@ function chifoumiChoix(k){
 
 /* --- Partage --- */
 function partagerLien(complet){
-  const texte = complet ? "Le verdict est tombé : on part où ?" : `Où on part ? ${S.nomA} te lance un défi de week-end.`;
+  const texte = complet ? "Le verdict est tombé : on va où ?" : `Où qu'on va ? ${S.nomA} te lance un défi de week-end.`;
   partager(lien(complet), texte);
 }
 async function partager(url, texte){
-  if (navigator.share){ try { await navigator.share({title:"Où on part ?", text:texte, url}); return; } catch(e){ if (e.name === "AbortError") return; } }
+  if (navigator.share){ try { await navigator.share({title:"Où qu'on va ?", text:texte, url}); return; } catch(e){ if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Lien copié. Colle-le dans un message."); }
   catch(e){ toast("Copie le lien à la main."); }
 }

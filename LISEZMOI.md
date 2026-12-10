@@ -1,4 +1,4 @@
-# Où on part ? — mise en ligne sur GitHub Pages
+# Où qu'on va ? — mise en ligne sur GitHub Pages
 
 Trois fichiers suffisent : `index.html`, `jeu.js`, `donnees.js`.
 
