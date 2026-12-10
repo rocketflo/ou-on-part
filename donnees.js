@@ -1,0 +1,221 @@
+/* =========================================================
+   « Où on part ? » — CONTENU DU JEU
+   ---------------------------------------------------------
+   Tu peux éditer ce fichier sans toucher à jeu.js.
+
+   AXES DU PROFIL (clés courtes) :
+     de = détente   ac = actif     na = nature   vi = ville
+     ga = gastro    cu = culture   in = insolite
+
+   CHAMPS D'UNE DESTINATION :
+     id    identifiant unique (sans espace, ne jamais le changer : sert au carnet)
+     n     nom affiché
+     g     gare parisienne de départ
+     a     gare d'arrivée (et indications)
+     t     temps de train en minutes (meilleur trajet courant)
+     tr    type de train : TER | TGV | IDF | INTL | NUIT
+     r     région (sert aux règles vélo) : HDF NOR CVL BFC GE IDF PDL BRE NAQ ARA PACA OCC
+     km    distance approximative à vélo depuis Paris (null = pas raisonnable)
+     vv    1 = terrain vélo agréable (voie verte, plat, itinéraire balisé)
+     b     budget indicatif pour 2, week-end de 2 jours : [min, max] en euros
+     p     profil : { axe: 0 à 3 }
+     c     1 = coin confidentiel (candidat « pépite »)
+     pr    1 = trop près de Paris / déjà connu (léger malus)
+     d     durées possibles : ["we","long"] par défaut
+     l     idées de logement
+     x     accroche
+     ap    1 = temps de trajet approximatif (non revérifié en déc. 2026)
+
+   FIABILITÉ : les temps marqués « vérifié » ont été contrôlés sur
+   SNCF Connect / horaires en décembre 2026. Les budgets sont des
+   estimations (train A/R pour 2 + 1 nuit + repas). Tout est indicatif.
+   ========================================================= */
+
+const VERIFIES = ["somme","perche","vezelay","laon","dieppe","nivernais","ardennes","briare","jura","granville","croisic"];
+
+const DESTINATIONS = [
+  // ---------- GARE DU NORD ----------
+  {id:"somme", n:"Baie de Somme", g:"Paris Nord", a:"Noyelles-sur-Mer", t:105, tr:"TER", r:"HDF", km:200, vv:1, b:[300,500], p:{na:3,ac:2,ga:1,de:1}, l:["maison de pêcheur à Saint-Valery","cabane d'observation des oiseaux"], x:"Les phoques ont une meilleure vie que toi. Va vérifier sur place."},
+  {id:"amiens", n:"Amiens & hortillonnages", g:"Paris Nord", a:"Amiens", t:65, tr:"TER", r:"HDF", km:140, b:[250,420], p:{vi:2,cu:2,na:1,de:1,in:1}, l:["péniche amarrée","maison d'hortillon au bord de l'eau"], x:"Des jardins flottants où l'on circule en barque. Venise, mais avec des poireaux."},
+  {id:"lille", n:"Lille", g:"Paris Nord", a:"Lille-Flandres", t:62, tr:"TGV", r:"HDF", km:230, b:[300,550], p:{vi:3,ga:2,cu:2}, l:["loft dans une ancienne filature","hôtel dans le Vieux-Lille"], x:"Une ville où l'on commande une carbonade à 11 h sans que personne ne juge."},
+  {id:"laon", n:"Laon, la ville perchée", g:"Paris Nord", a:"Laon", t:95, tr:"TER", r:"HDF", km:150, c:1, b:[220,400], p:{cu:3,in:1,ac:1}, l:["chambre d'hôtes dans les remparts","gîte au pied de la cathédrale"], x:"Seize bœufs sculptés trônent en haut de la cathédrale. Personne ne t'expliquera vraiment pourquoi."},
+  {id:"opale", n:"Côte d'Opale (Wimereux)", g:"Paris Nord", a:"Boulogne-sur-Mer", t:165, ap:1, tr:"TER", r:"HDF", km:260, b:[320,550], p:{na:3,ac:2,ga:1}, l:["villa balnéaire 1900","maison face à la Manche"], x:"Le vent te décoiffe gratuitement, et le cap Gris-Nez fournit l'Angleterre en fond d'écran."},
+  {id:"compiegne", n:"Compiègne & Pierrefonds", g:"Paris Nord", a:"Compiègne", t:45, tr:"TER", r:"HDF", km:85, vv:1, b:[200,380], p:{na:2,cu:2,ac:2}, l:["chambre d'hôtes en lisière de forêt","maison forestière"], x:"Un château qui a l'air d'un décor de film, parce qu'il en a servi. Et une forêt entière à arpenter à vélo."},
+  {id:"gerberoy", n:"Gerberoy & pays de Bray", g:"Paris Nord", a:"Beauvais (puis vélo)", t:80, ap:1, tr:"TER", r:"HDF", km:105, vv:1, c:1, b:[220,400], p:{de:2,na:2,cu:1,in:1}, l:["maison à colombages","roulotte dans un pré"], x:"Un village peuplé principalement de roses, posé sur l'Avenue Verte Paris-Londres."},
+  {id:"bruxelles", n:"Bruxelles", g:"Paris Nord", a:"Bruxelles-Midi", t:85, ap:1, tr:"INTL", r:"INTL", km:null, b:[400,700], p:{vi:3,ga:2,cu:2,in:2}, l:["appartement Art nouveau","hôtel dans les Marolles"], x:"Le surréalisme y est une compétence administrative. Et la frite, une religion d'État."},
+  {id:"gand", n:"Gand", g:"Paris Nord", a:"Gent-Sint-Pieters (via Bruxelles ou Lille)", t:150, ap:1, tr:"INTL", r:"INTL", km:null, c:1, b:[450,750], p:{vi:2,cu:3,ga:1,in:1}, l:["péniche-hôtel sur la Lys","maison de guilde"], x:"Bruges sans les cars de touristes, avec des étudiants à vélo à la place."},
+  {id:"londres", n:"Londres", g:"Paris Nord", a:"London St Pancras", t:137, ap:1, tr:"INTL", r:"INTL", km:null, b:[800,1400], p:{vi:3,cu:3,ga:1,in:1}, l:["hôtel à Shoreditch","péniche sur Regent's Canal"], x:"Ils roulent à gauche, mangent des haricots au petit-déjeuner et trouvent que c'est nous les bizarres."},
+  {id:"amsterdam", n:"Amsterdam", g:"Paris Nord", a:"Amsterdam Centraal", t:200, ap:1, tr:"INTL", r:"INTL", km:null, vv:1, b:[800,1300], p:{vi:3,cu:2,in:2,ac:1}, l:["house-boat sur un canal","hôtel étroit de quatre étages"], x:"Plus de vélos que d'habitants. Enfin des gens qui te comprennent."},
+
+  // ---------- SAINT-LAZARE ----------
+  {id:"giverny", n:"Giverny & Vernon", g:"Paris Saint-Lazare", a:"Vernon-Giverny", t:50, ap:1, tr:"TER", r:"NOR", km:80, vv:1, b:[220,420], p:{cu:2,de:2,na:2}, l:["chambre d'hôtes au bord de la Seine","maison de peintre"], x:"Monet a peint ses nénuphars environ 250 fois. Toi, tu as droit à un week-end."},
+  {id:"rouen", n:"Rouen", g:"Paris Saint-Lazare", a:"Rouen Rive Droite", t:70, ap:1, tr:"TER", r:"NOR", km:135, b:[250,450], p:{vi:2,cu:3,ga:1}, l:["appartement à colombages","hôtel près de la cathédrale"], x:"La ville aux cent clochers, où les maisons penchent toutes, mais avec dignité."},
+  {id:"andelys", n:"Les Andelys & Château-Gaillard", g:"Paris Saint-Lazare", a:"Gaillon-Aubevoye (puis vélo)", t:55, ap:1, tr:"TER", r:"NOR", km:100, vv:1, c:1, b:[220,400], p:{ac:2,na:2,cu:2}, l:["gîte dans une boucle de Seine","chambre avec vue sur la falaise"], x:"Richard Cœur de Lion a bâti ce château en deux ans. Toi, tu vas mettre un week-end à arriver en haut."},
+  {id:"etretat", n:"Étretat & côte d'Albâtre", g:"Paris Saint-Lazare", a:"Le Havre ou Bréauté (puis bus)", t:150, ap:1, tr:"TER", r:"NOR", km:210, b:[350,600], p:{na:3,ac:1,de:1}, l:["villa normande avec vue","chambre d'hôtes dans une ferme cauchoise"], x:"Des falaises si photogéniques qu'elles devraient avoir un agent. Arsène Lupin y aurait planqué un trésor."},
+  {id:"lehavre", n:"Le Havre", g:"Paris Saint-Lazare", a:"Le Havre", t:125, ap:1, tr:"TER", r:"NOR", km:200, c:1, b:[250,450], p:{vi:2,cu:3,in:2}, l:["appartement Perret avec vue mer","cabane de plage"], x:"Une ville entière en béton, classée à l'UNESCO. Si, si. Va voir, puis reviens t'excuser."},
+  {id:"honfleur", n:"Honfleur & pays d'Auge", g:"Paris Saint-Lazare", a:"Lisieux (puis bus) ou Trouville", t:150, ap:1, tr:"TER", r:"NOR", km:200, b:[400,700], p:{ga:3,cu:2,de:2}, l:["chaumière avec cheminée","maison d'armateur sur le port"], x:"Camembert, pommeau, calvados : le régime local est simple et non négociable."},
+  {id:"trouville", n:"Trouville-Deauville", g:"Paris Saint-Lazare", a:"Trouville-Deauville", t:120, ap:1, tr:"TER", r:"NOR", km:200, b:[400,800], p:{de:2,ga:2,vi:1,na:1}, l:["villa de bord de mer","hôtel Belle Époque"], x:"Trouville pour les crevettes, Deauville pour les pulls noués sur les épaules. Choisis ton camp."},
+  {id:"cabourg", n:"Cabourg & Houlgate", g:"Paris Saint-Lazare", a:"Dives-Cabourg (via Deauville)", t:150, ap:1, tr:"TER", r:"NOR", km:null, b:[350,650], p:{de:3,na:1,cu:1}, l:["chambre avec vue sur la digue","villa balnéaire avec cheminée"], x:"Proust y trempait des madeleines face à la mer. Ça a donné 3 000 pages. Toi, une sieste."},
+  {id:"caen", n:"Caen & plages du Débarquement", g:"Paris Saint-Lazare", a:"Caen", t:120, ap:1, tr:"TER", r:"NOR", km:240, b:[300,550], p:{cu:3,na:1,ac:1}, l:["chambre d'hôtes près d'Arromanches","hôtel au pied du château"], x:"L'Histoire avec un grand H, puis une teurgoule avec un grand T."},
+  {id:"bayeux", n:"Bayeux", g:"Paris Saint-Lazare", a:"Bayeux", t:135, ap:1, tr:"TER", r:"NOR", km:null, b:[300,520], p:{cu:3,ga:1,de:1}, l:["manoir normand","chambre d'hôtes dans une ferme"], x:"Une BD de 70 mètres brodée il y a 950 ans. Attention, spoiler : à la fin, Guillaume gagne."},
+  {id:"dieppe", n:"Dieppe & l'Avenue Verte", g:"Paris Saint-Lazare", a:"Dieppe (via Rouen)", t:136, tr:"TER", r:"NOR", km:245, vv:1, b:[280,480], p:{na:2,ac:2,ga:2}, l:["maison de pêcheur","chambre avec vue sur les galets"], x:"Terminus de l'Avenue Verte : tu peux littéralement y aller en pédalant depuis chez toi."},
+  {id:"suisse_normande", n:"Suisse normande", g:"Paris Saint-Lazare", a:"Caen (puis vélo ou bus)", t:150, ap:1, tr:"TER", r:"NOR", km:null, c:1, b:[280,480], p:{ac:3,na:3}, l:["gîte au bord de l'Orne","cabane perchée"], x:"Ni suisse ni vraiment montagne, mais ça grimpe assez pour que tes mollets protestent en normand."},
+  {id:"cotentin", n:"Cotentin & Barfleur", g:"Paris Saint-Lazare", a:"Cherbourg", t:180, ap:1, tr:"TER", r:"NOR", km:null, c:1, b:[400,700], p:{na:3,ac:1,ga:1,in:1}, l:["phare reconverti","maison de granit avec poêle"], x:"Le bout du monde normand. Le vent y a ses habitudes, et des opinions."},
+  {id:"granville", n:"Granville & îles Chausey", g:"Paris Montparnasse", a:"Granville", t:185, tr:"TER", r:"NOR", km:null, c:1, b:[400,700], p:{na:3,in:2,de:1}, l:["maison de pêcheur sur Chausey","villa dans la Haute-Ville"], x:"Un archipel qui apparaît et disparaît deux fois par jour. Comme ta motivation du dimanche."},
+  {id:"msm", n:"Mont-Saint-Michel", g:"Paris Montparnasse", a:"Pontorson (via Rennes)", t:230, ap:1, tr:"TGV", r:"NOR", km:null, d:["long"], b:[500,900], p:{cu:3,in:2,na:1}, l:["nuit sur le Mont, après le départ des cars","ferme de moutons de prés-salés"], x:"Dormir sur le Mont, c'est l'avoir pour toi à 22 h. Toi, les mouettes et la marée."},
+
+  // ---------- MONTPARNASSE ----------
+  {id:"chartres", n:"Chartres", g:"Paris Montparnasse", a:"Chartres", t:62, ap:1, tr:"TER", r:"CVL", km:90, b:[220,400], p:{cu:3,vi:1,de:1}, l:["chambre d'hôtes dans la ville basse","maison au bord de l'Eure"], x:"Un bleu de vitrail que personne n'a su refaire depuis 800 ans. Pas même ta lessive."},
+  {id:"perche", n:"Le Perche", g:"Paris Montparnasse", a:"Nogent-le-Rotrou", t:100, tr:"TER", r:"CVL", km:150, b:[350,550], p:{de:3,na:2,ga:2}, l:["longère avec cheminée","cabane perchée avec bain nordique"], x:"Collines douces, chevaux percherons et zéro réseau : ton téléphone va enfin se reposer, lui aussi."},
+  {id:"rambouillet", n:"Forêt de Rambouillet", g:"Paris Montparnasse", a:"Rambouillet", t:35, ap:1, tr:"IDF", r:"IDF", km:50, vv:1, pr:1, b:[180,350], p:{na:2,ac:2,de:1}, l:["cabane dans les arbres","gîte forestier"], x:"La forêt où chassaient les rois. Aujourd'hui, ce sont des cyclistes en lycra, mais l'esprit est le même."},
+  {id:"lemans", n:"Le Mans", g:"Paris Montparnasse", a:"Le Mans", t:55, ap:1, tr:"TGV", r:"PDL", km:null, b:[220,400], p:{vi:2,cu:2,ga:1}, l:["appartement dans la Cité Plantagenêt","chambre d'hôtes"], x:"Célèbre pour une course de 24 heures, mais sa vieille ville se visite très lentement. Les rillettes aussi."},
+  {id:"rennes", n:"Rennes", g:"Paris Montparnasse", a:"Rennes", t:90, ap:1, tr:"TGV", r:"BRE", km:null, b:[300,520], p:{vi:3,ga:2,cu:1}, l:["appartement à pans de bois","hôtel près des Lices"], x:"Un marché du samedi gigantesque et une galette-saucisse qui a son propre fan-club."},
+  {id:"stmalo", n:"Saint-Malo & Dinard", g:"Paris Montparnasse", a:"Saint-Malo", t:140, ap:1, tr:"TGV", r:"BRE", km:null, b:[450,800], p:{na:2,cu:2,ga:2,de:1}, l:["chambre intra-muros","villa à Dinard"], x:"Corsaires, remparts et marées de 13 mètres. La mer n'est jamais là où tu l'as laissée."},
+  {id:"nantes", n:"Nantes", g:"Paris Montparnasse", a:"Nantes", t:125, ap:1, tr:"TGV", r:"PDL", km:null, b:[350,600], p:{vi:3,in:3,cu:2}, l:["appartement sur l'île de Nantes","hôtel design"], x:"Un éléphant mécanique de 12 mètres se promène en ville. Les Nantais trouvent ça normal."},
+  {id:"vannes", n:"Golfe du Morbihan", g:"Paris Montparnasse", a:"Vannes", t:155, ap:1, tr:"TGV", r:"BRE", km:null, b:[450,800], p:{na:3,de:2,ga:1}, l:["cabane flottante dans le golfe","longère avec bain nordique"], x:"Une mer intérieure avec, dit la légende, une île par jour de l'année. Le compte dépend des marées."},
+  {id:"belleile", n:"Belle-Île-en-Mer", g:"Paris Montparnasse", a:"Auray (puis Quiberon et bateau)", t:270, ap:1, tr:"TGV", r:"BRE", km:null, d:["long"], b:[700,1200], p:{na:3,ac:2,de:2}, l:["maison de pêcheur à Sauzon","phare reconverti"], x:"Une citadelle, des aiguilles de rocher et le même vent qu'à l'époque de Monet."},
+  {id:"croisic", n:"Le Croisic & marais salants", g:"Paris Montparnasse", a:"Le Croisic", t:205, tr:"TGV", r:"PDL", km:null, vv:1, c:1, b:[450,800], p:{na:2,ga:2,de:2,ac:1}, l:["maison de paludier","villa face à l'océan"], x:"Des paludiers récoltent le sel à la main entre des bassins géométriques. Un jeu vidéo apaisant, mais en vrai."},
+  {id:"larochelle", n:"La Rochelle & île de Ré", g:"Paris Montparnasse", a:"La Rochelle", t:170, ap:1, tr:"TGV", r:"NAQ", km:null, vv:1, b:[500,900], p:{na:2,ac:2,de:2,vi:1,ga:1}, l:["maison de pêcheur à Ars-en-Ré","appartement sur le Vieux-Port"], x:"Des pistes cyclables partout et des ânes en culotte. L'île de Ré ne s'explique pas, elle se vit."},
+  {id:"bordeaux", n:"Bordeaux", g:"Paris Montparnasse", a:"Bordeaux Saint-Jean", t:125, ap:1, tr:"TGV", r:"NAQ", km:null, b:[500,900], p:{vi:3,ga:3,cu:2}, l:["échoppe bordelaise","chambre dans un château viticole"], x:"Une ville qui a ravalé ses façades et ne s'en remet toujours pas. Vin compris, évidemment."},
+  {id:"arcachon", n:"Arcachon & Cap Ferret", g:"Paris Montparnasse", a:"Arcachon", t:190, ap:1, tr:"TGV", r:"NAQ", km:null, b:[700,1300], p:{de:3,na:2,ga:2}, l:["cabane tchanquée sur pilotis","villa de la Ville d'Hiver"], x:"Une dune de 100 mètres, des huîtres à 9 h du matin et des cabanes sur pattes. On ne te demande rien d'autre."},
+  {id:"biarritz", n:"Biarritz & Pays basque", g:"Paris Montparnasse", a:"Biarritz", t:255, ap:1, tr:"TGV", r:"NAQ", km:null, d:["long"], b:[800,1500], p:{de:2,ac:2,ga:2,vi:1}, l:["villa basque","chambre face aux surfeurs"], x:"Surf, pintxos et piment d'Espelette. Le plus loin possible sans changer de pays."},
+  {id:"angers", n:"Angers", g:"Paris Montparnasse", a:"Angers Saint-Laud", t:90, ap:1, tr:"TGV", r:"PDL", km:null, b:[300,520], p:{cu:2,ga:2,de:1,vi:1}, l:["maison de tuffeau","chambre dans un hôtel particulier"], x:"Une tapisserie de l'Apocalypse de 100 mètres, puis du vin blanc pour s'en remettre."},
+  {id:"saumur", n:"Saumur & troglodytes", g:"Paris Montparnasse", a:"Saumur (via Saint-Pierre-des-Corps)", t:135, ap:1, tr:"TGV", r:"PDL", km:null, vv:1, c:1, b:[300,550], p:{in:3,ga:2,cu:2,de:1}, l:["chambre troglodyte creusée dans le tuffeau","gîte de vigneron"], x:"Ici, on habite dans la roche, on cultive des champignons dans des grottes et on trouve ça chic."},
+  {id:"marais", n:"Marais poitevin", g:"Paris Montparnasse", a:"Niort", t:135, ap:1, tr:"TGV", r:"NAQ", km:null, vv:1, c:1, b:[300,550], p:{na:3,de:2,ac:1}, l:["maison de maraîchin au bord d'une conche","cabane sur l'eau"], x:"La Venise verte : on s'y déplace en barque, et les canards ont la priorité."},
+  {id:"touraine", n:"Touraine & Loire à vélo", g:"Paris Montparnasse", a:"Saint-Pierre-des-Corps (Tours)", t:70, ap:1, tr:"TGV", r:"CVL", km:null, vv:1, b:[320,600], p:{cu:3,ga:2,ac:2}, l:["chambre dans un château","maison troglodyte"], x:"Un château tous les dix kilomètres. Au bout d'un moment, tu dis « encore un château » comme on dit « encore un rond-point »."},
+
+  // ---------- AUSTERLITZ ----------
+  {id:"orleans", n:"Orléans & la Loire", g:"Paris Austerlitz", a:"Orléans", t:60, ap:1, tr:"TER", r:"CVL", km:130, vv:1, b:[220,400], p:{vi:2,cu:2,ac:1}, l:["péniche sur la Loire","appartement en centre-ville"], x:"Jeanne d'Arc à chaque coin de rue, et la Loire à vélo qui démarre au bout du quai."},
+  {id:"blois", n:"Blois & Chambord", g:"Paris Austerlitz", a:"Blois-Chambord", t:90, ap:1, tr:"TER", r:"CVL", km:180, vv:1, b:[300,550], p:{cu:3,ac:2,na:1}, l:["gîte en lisière du domaine de Chambord","chambre d'hôtes à Blois"], x:"Chambord compte 282 cheminées. Tu peux en choisir une pour ta sieste."},
+  {id:"amboise", n:"Amboise", g:"Paris Austerlitz", a:"Amboise", t:125, ap:1, tr:"TER", r:"CVL", km:null, vv:1, b:[350,600], p:{cu:3,ga:1,de:1}, l:["chambre troglodyte","maison vigneronne"], x:"Léonard de Vinci y a fini ses jours à inventer des trucs. Toi, tu peux y inventer un pique-nique."},
+  {id:"sologne", n:"Sologne", g:"Paris Austerlitz", a:"Lamotte-Beuvron ou Salbris", t:90, ap:1, tr:"TER", r:"CVL", km:170, c:1, b:[300,550], p:{na:3,de:2,in:1}, l:["cabane sur pilotis au bord d'un étang","lodge en forêt"], x:"Des étangs, des cerfs et une tarte Tatin née d'une erreur. La région de l'échec réussi."},
+  {id:"bourges", n:"Bourges & ses marais", g:"Paris Austerlitz", a:"Bourges", t:120, ap:1, tr:"TER", r:"CVL", km:240, c:1, b:[250,450], p:{cu:2,na:1,de:1,vi:1}, l:["maison à pans de bois","cabane dans les marais"], x:"Une cathédrale gigantesque, des potagers sur l'eau en pleine ville, et une ville qui ignore qu'elle est jolie."},
+  {id:"briancon", n:"Train de nuit vers Briançon", g:"Paris Austerlitz", a:"Briançon", t:660, ap:1, tr:"NUIT", r:"PACA", km:null, d:["long"], b:[700,1200], p:{ac:3,na:3,in:3}, l:["chalet d'alpage","refuge gardé"], x:"Tu t'endors à Austerlitz, tu te réveilles dans les Alpes. Téléportation homologuée."},
+  {id:"ariege", n:"Train de nuit vers l'Ariège", g:"Paris Austerlitz", a:"Ax-les-Thermes", t:600, ap:1, tr:"NUIT", r:"OCC", km:null, d:["long"], b:[600,1100], p:{ac:2,na:3,de:2,in:2}, l:["cabane de berger","gîte avec bains chauds"], x:"Couchette, réveil en pleine montagne, bains chauds le soir. Le week-end que tu racontes encore en mars."},
+
+  // ---------- GARE DE LYON / BERCY ----------
+  {id:"fontainebleau", n:"Fontainebleau & Moret", g:"Paris Gare de Lyon", a:"Fontainebleau-Avon", t:40, ap:1, tr:"IDF", r:"IDF", km:70, vv:1, pr:1, b:[200,380], p:{ac:2,na:2,cu:1}, l:["gîte de grimpeurs","chambre d'hôtes à Moret-sur-Loing"], x:"Des rochers posés là comme si un géant avait renversé son sac. Des grimpeurs du monde entier viennent les tripoter."},
+  {id:"provins", n:"Provins", g:"Paris Est", a:"Provins", t:85, ap:1, tr:"IDF", r:"IDF", km:90, pr:1, b:[200,380], p:{cu:2,in:2}, l:["chambre dans une maison médiévale","gîte dans la ville haute"], x:"Une cité médiévale où l'on vend de la confiture de roses et où les chevaliers ont des horaires de spectacle."},
+  {id:"briare", n:"Briare & son pont-canal", g:"Paris Bercy", a:"Briare", t:93, tr:"TER", r:"CVL", km:160, vv:1, c:1, b:[250,450], p:{ac:2,na:2,in:1,de:1}, l:["péniche chambre d'hôtes","maison éclusière"], x:"Des bateaux qui traversent la Loire en volant au-dessus. On l'attribue à Eiffel. À tort."},
+  {id:"sancerre", n:"Sancerre", g:"Paris Bercy", a:"Tracy-Sancerre ou Cosne", t:125, ap:1, tr:"TER", r:"CVL", km:null, vv:1, c:1, b:[300,550], p:{ga:3,de:2,na:1}, l:["gîte vigneron","chambre avec vue sur les vignes"], x:"Crottin de Chavignol et sancerre blanc. Le nom du fromage est une épreuve qu'il faut assumer."},
+  {id:"guedelon", n:"Guédelon & Puisaye", g:"Paris Bercy", a:"Briare ou Cosne (puis 30 à 40 km)", t:100, ap:1, tr:"TER", r:"CVL", km:null, c:1, b:[280,480], p:{in:3,cu:2,na:1}, l:["roulotte","gîte en Puisaye"], x:"Des gens bâtissent un château fort avec les techniques du XIIIe siècle. Depuis 1997. Ils ne sont pas pressés."},
+  {id:"auxerre", n:"Auxerre & Chablis", g:"Paris Bercy", a:"Auxerre Saint-Gervais", t:110, ap:1, tr:"TER", r:"BFC", km:170, vv:1, b:[280,480], p:{ga:2,cu:2,ac:1}, l:["chambre d'hôtes au bord de l'Yonne","maison vigneronne à Chablis"], x:"Des vignes, une rivière, une cathédrale : le kit week-end bourguignon, notice fournie."},
+  {id:"nivernais", n:"Canal du Nivernais", g:"Paris Bercy", a:"Clamecy", t:160, tr:"TER", r:"BFC", km:210, vv:1, c:1, b:[280,500], p:{ac:2,na:3,de:2}, l:["maison éclusière","bateau habitable sans permis"], x:"Une voie verte au bord d'un canal où les écluses vont plus vite que toi. Et c'est très bien comme ça."},
+  {id:"vezelay", n:"Vézelay & Morvan", g:"Paris Bercy", a:"Sermizelles-Vézelay ou Avallon", t:160, tr:"TER", r:"BFC", km:220, b:[350,600], p:{ac:2,na:2,cu:2,ga:1}, l:["chambre d'hôtes chez un vigneron","gîte au bord du lac des Settons"], x:"Les pèlerins montaient là-haut à pied. Toi, tu as un vélo et des excuses."},
+  {id:"dijon", n:"Dijon", g:"Paris Gare de Lyon", a:"Dijon-Ville", t:95, ap:1, tr:"TGV", r:"BFC", km:null, b:[300,520], p:{vi:2,ga:3,cu:2}, l:["hôtel particulier","appartement près des Halles"], x:"Moutarde, kir, pain d'épices et une chouette porte-bonheur à caresser. Dijon a ses priorités."},
+  {id:"beaune", n:"Beaune & côte de Nuits", g:"Paris Bercy", a:"Beaune", t:140, ap:1, tr:"TER", r:"BFC", km:null, vv:1, b:[450,850], p:{ga:3,ac:2,cu:1}, l:["chambre dans un domaine viticole","maison vigneronne"], x:"La voie des vignes à vélo : des grands crus à chaque virage. Le seul circuit où ralentir est encouragé."},
+  {id:"jura", n:"Arbois & le Jura", g:"Paris Gare de Lyon", a:"Arbois (via Dole ou Mouchard)", t:190, tr:"TGV", r:"BFC", km:null, c:1, b:[350,600], p:{ga:3,na:2,ac:1}, l:["ferme comtoise avec poêle","chalet en forêt"], x:"Vin jaune, comté de 36 mois et Pasteur qui y a grandi. Ici, même les microbes sont fiers."},
+  {id:"besancon", n:"Besançon & vallée du Doubs", g:"Paris Gare de Lyon", a:"Besançon-Viotte", t:150, ap:1, tr:"TGV", r:"BFC", km:null, c:1, b:[300,520], p:{cu:2,na:2,vi:1,ac:1}, l:["appartement dans la Boucle","gîte au bord du Doubs"], x:"Une citadelle de Vauban avec des babouins dedans. Oui. Des babouins."},
+  {id:"lyon", n:"Lyon", g:"Paris Gare de Lyon", a:"Lyon Part-Dieu", t:120, ap:1, tr:"TGV", r:"ARA", km:null, b:[450,800], p:{vi:3,ga:3,cu:2}, l:["appartement à la Croix-Rousse","hôtel dans le Vieux-Lyon"], x:"Capitale de la gastronomie, où une quenelle peut avoir la taille d'un avant-bras. Prévois la sieste."},
+  {id:"annecy", n:"Annecy", g:"Paris Gare de Lyon", a:"Annecy", t:225, ap:1, tr:"TGV", r:"ARA", km:null, d:["long"], vv:1, b:[700,1300], p:{na:3,de:2,ac:2}, l:["chalet au bord du lac","cabane flottante"], x:"Un lac si turquoise que les photos ont l'air retouchées. Elles ne le sont pas."},
+  {id:"vercors", n:"Vercors", g:"Paris Gare de Lyon", a:"Grenoble (puis bus)", t:185, ap:1, tr:"TGV", r:"ARA", km:null, d:["long"], b:[500,900], p:{ac:3,na:3}, l:["gîte d'alpage","yourte sur les hauts plateaux"], x:"Une forteresse de falaises. Les vaches y ont une meilleure vue que n'importe quel bureau parisien."},
+  {id:"marseille", n:"Marseille & Calanques", g:"Paris Gare de Lyon", a:"Marseille Saint-Charles", t:200, ap:1, tr:"TGV", r:"PACA", km:null, b:[700,1300], p:{na:2,vi:2,ac:2,ga:2}, l:["cabanon dans une calanque","appartement au Panier"], x:"Les Calanques à pied, puis une bouillabaisse qui exige un débat préalable sur la recette."},
+  {id:"avignon", n:"Avignon & Luberon", g:"Paris Gare de Lyon", a:"Avignon TGV", t:160, ap:1, tr:"TGV", r:"PACA", km:null, b:[600,1100], p:{cu:3,ga:2,de:1}, l:["mas provençal avec piscine","chambre dans les remparts"], x:"Les papes y ont vécu soixante-dix ans. Le pont, lui, s'arrête au milieu, et c'est voulu."},
+  {id:"geneve", n:"Genève & lac Léman", g:"Paris Gare de Lyon", a:"Genève Cornavin", t:190, ap:1, tr:"INTL", r:"INTL", km:null, b:[900,1500], p:{vi:2,na:2,de:2}, l:["chambre avec vue sur le jet d'eau","chalet côté Salève"], x:"Lac, montagnes, chocolat, et un jet d'eau de 140 mètres qui ne sert absolument à rien."},
+
+  // ---------- GARE DE L'EST ----------
+  {id:"reims", n:"Reims", g:"Paris Est", a:"Reims", t:46, ap:1, tr:"TGV", r:"GE", km:145, b:[300,550], p:{ga:3,cu:2,vi:1}, l:["chambre dans une maison de champagne","appartement près de la cathédrale"], x:"Des crayères creusées par les Romains, qu'on visite une coupe à la main. Les Romains auraient approuvé."},
+  {id:"epernay", n:"Épernay & montagne de Reims", g:"Paris Est", a:"Épernay", t:75, ap:1, tr:"TER", r:"GE", km:140, vv:1, b:[350,650], p:{ga:3,ac:2,na:1}, l:["cabane dans les vignes","chambre chez un vigneron"], x:"Une avenue sous laquelle dorment des millions de bouteilles. Marche doucement, tu pourrais les réveiller."},
+  {id:"marne", n:"La Marne à vélo jusqu'au champagne", g:"Paris Est", a:"Château-Thierry", t:60, ap:1, tr:"TER", r:"HDF", km:95, vv:1, c:1, b:[220,420], p:{ac:3,ga:2,na:2}, l:["chambre d'hôtes chez un vigneron","gîte au bord de la Marne"], x:"Suivre la Marne depuis Paris jusqu'aux vignes. Ton seul GPS : la rivière."},
+  {id:"troyes", n:"Troyes & forêt d'Orient", g:"Paris Est", a:"Troyes", t:90, ap:1, tr:"TER", r:"GE", km:170, vv:1, c:1, b:[250,450], p:{cu:2,na:2,vi:1,ac:1}, l:["maison à pans de bois","cabane au bord du lac d'Orient"], x:"Le centre-ville a la forme d'un bouchon de champagne. Coïncidence ? Les Troyens disent que non."},
+  {id:"der", n:"Lac du Der", g:"Paris Est", a:"Saint-Dizier ou Vitry-le-François", t:130, ap:1, tr:"TER", r:"GE", km:null, vv:1, c:1, b:[250,450], p:{na:3,de:2,in:1}, l:["cabane d'observation des grues","gîte sur la digue"], x:"En automne, des dizaines de milliers de grues cendrées s'y arrêtent. Elles font plus de bruit que ta coloc."},
+  {id:"ardennes", n:"Ardennes & voie verte de la Meuse", g:"Paris Est", a:"Charleville-Mézières", t:103, tr:"TGV", r:"GE", km:null, vv:1, c:1, b:[280,500], p:{ac:3,na:3,in:1}, l:["cabane dans les bois au-dessus de la Meuse","gîte d'ardoisier"], x:"La Meuse fait des méandres, la voie verte les suit, et les sangliers te regardent passer, perplexes."},
+  {id:"metz", n:"Metz", g:"Paris Est", a:"Metz-Ville", t:85, ap:1, tr:"TGV", r:"GE", km:null, b:[280,500], p:{vi:2,cu:3}, l:["appartement près du Centre Pompidou","chambre dans la vieille ville"], x:"Une gare qui ressemble à un château et un musée qui ressemble à un chapeau. Metz assume."},
+  {id:"nancy", n:"Nancy", g:"Paris Est", a:"Nancy", t:95, ap:1, tr:"TGV", r:"GE", km:null, b:[280,500], p:{vi:2,cu:3,ga:1}, l:["appartement Art nouveau","hôtel place Stanislas"], x:"La plus belle place du monde, d'après les Nancéiens. La bergamote, d'après tout le monde."},
+  {id:"strasbourg", n:"Strasbourg", g:"Paris Est", a:"Strasbourg", t:110, ap:1, tr:"TGV", r:"GE", km:null, vv:1, b:[400,700], p:{vi:3,ga:2,cu:2,ac:1}, l:["chambre au-dessus d'une winstub","appartement à la Petite France"], x:"Une ville où l'on dit « bonjour » et « santé » à peu près au même rythme."},
+  {id:"colmar", n:"Colmar & route des vins", g:"Paris Est", a:"Colmar", t:140, ap:1, tr:"TGV", r:"GE", km:null, vv:1, b:[450,800], p:{ga:3,cu:1,de:1,ac:1}, l:["maison à colombages dans la Petite Venise","gîte vigneron à Riquewihr"], x:"Des maisons couleur bonbon et des villages-boîtes à musique. Ça pique les yeux, puis on s'habitue."},
+  {id:"vosges", n:"Vosges & Gérardmer", g:"Paris Est", a:"Remiremont ou Épinal (puis bus)", t:180, ap:1, tr:"TGV", r:"GE", km:null, c:1, b:[400,700], p:{na:3,ac:2,de:2}, l:["chalet avec bain nordique","ferme-auberge"], x:"Sapins, lacs et repas marcaire. Tu repars avec deux kilos de plus et zéro regret."},
+  {id:"luxembourg", n:"Luxembourg", g:"Paris Est", a:"Luxembourg", t:125, ap:1, tr:"INTL", r:"INTL", km:null, c:1, b:[450,800], p:{vi:2,in:2,cu:1,na:1}, l:["hôtel dans la Ville Haute","gîte dans le Mullerthal"], x:"Un pays entier où les transports en commun sont gratuits. Tu peux le traverser pour zéro euro."}
+];
+
+/* ---------- RÈGLES VÉLO (par type de train / région) ---------- */
+const REGLES_VELO = {
+  TGV:  "TGV : vélo démonté en housse gratuit, ou place vélo à réserver (≈ 10 €) sur certains trains",
+  INTL: "Vélo démonté en housse ; place vélo payante selon l'opérateur",
+  NUIT: "Train de nuit : place vélo à réserver (payante)",
+  IDF:  "Transilien : vélo gratuit, hors heures de pointe en semaine",
+  HDF:  "TER Hauts-de-France : vélo gratuit (réservation gratuite sur certaines lignes en saison)",
+  NOR:  "TER Normandie : réservation vélo gratuite obligatoire",
+  CVL:  "TER Rémi : réservation vélo payante le week-end et en été",
+  BFC:  "TER Bourgogne : réservation vélo gratuite obligatoire",
+  GE:   "TER Grand Est : réservation vélo gratuite obligatoire",
+  _:    "Vélo à bord selon les règles régionales"
+};
+
+/* ---------- LES SCÈNES ----------
+   Chaque réponse : t = texte, p = effet sur le profil,
+   lg = indice de logement (bain, cheminee, roulotte, cabane, refuge)  */
+const SCENES = [
+  {q:"Dimanche, 11 h. Tu es…", r:[
+    {t:"en peignoir dans un bain nordique, à négocier cinq minutes de plus avec la vapeur", p:{de:2,in:1}, lg:"bain"},
+    {t:"en haut d'une colline, essoufflé·e, à prétendre que c'est pour la vue", p:{ac:2,na:1}},
+    {t:"devant un étal, à juger un comté 24 mois comme un jury de télé-crochet", p:{ga:2,vi:1}},
+    {t:"dans une église romane, à chuchoter « c'est quoi déjà, une abside ? »", p:{cu:2}}
+  ]},
+  {q:"Samedi, 19 h. La météo annonce de la pluie. Ta réaction :", r:[
+    {t:"Parfait. Cheminée, plaid, roman de 600 pages. Que personne ne m'appelle.", p:{de:2}, lg:"cheminee"},
+    {t:"Une pluie fine, c'est un spa gratuit. Je sors.", p:{na:2,ac:1}},
+    {t:"On se réfugie dans un musée pour faire semblant de comprendre l'art contemporain.", p:{cu:2,vi:1}},
+    {t:"On dort dans une roulotte pour que la pluie nous joue de la batterie.", p:{in:2,de:1}, lg:"roulotte"}
+  ]},
+  {q:"Un inconnu en cape te tend une carte au trésor. Tu…", r:[
+    {t:"la plies en avion : tu as rendez-vous avec une sieste", p:{de:2}},
+    {t:"suis le chemin, même s'il traverse une forêt et deux vaches méfiantes", p:{na:2,ac:1}},
+    {t:"demandes s'il y a un bistrot au point X", p:{ga:2}},
+    {t:"exiges d'abord une datation au carbone 14", p:{cu:1,in:1}}
+  ]},
+  {q:"Si ton vélo pouvait parler, après ce week-end il dirait :", r:[
+    {t:"« On est restés au parking. Merci du fond du pédalier. »", p:{de:2,ac:-1}},
+    {t:"« 140 km. J'ai vu ma vie défiler. Deux fois. »", p:{ac:3}},
+    {t:"« On s'est arrêtés à chaque boulangerie. Chaque. »", p:{ga:2,ac:1}},
+    {t:"« J'ai dormi dans un ancien moulin. Toi aussi, d'ailleurs. »", p:{in:2}}
+  ]},
+  {q:"Un pigeon voyageur atterrit sur ton bureau : « Départ dans 10 minutes. » Tu emportes :", r:[
+    {t:"un plaid et un livre, le reste est négociable", p:{de:2}, lg:"cheminee"},
+    {t:"une chambre à air et trois barres de céréales", p:{ac:2,na:1}},
+    {t:"un tire-bouchon. Par principe.", p:{ga:2}},
+    {t:"un guide du patrimoine roman de 1974, trouvé chez un bouquiniste", p:{cu:2,in:1}}
+  ]},
+  {q:"Tu ne peux dormir que dans un seul de ces endroits :", r:[
+    {t:"une cabane perchée avec un bain fumant sur la terrasse", p:{de:2,na:1}, lg:"cabane"},
+    {t:"une roulotte ayant appartenu (paraît-il) à un dompteur d'ours", p:{in:3}, lg:"roulotte"},
+    {t:"un appartement au-dessus d'une boulangerie, odeur de croissant incluse", p:{vi:2,ga:1}},
+    {t:"un refuge à 1 800 m où il faut mériter sa soupe", p:{ac:2,na:2}, lg:"refuge"}
+  ]},
+  {q:"Le guide local, très sérieux, te propose une activité :", r:[
+    {t:"une visite de caves avec dégustation « pédagogique »", p:{ga:2,cu:1}},
+    {t:"40 km de voie verte « plutôt plats » (selon lui)", p:{ac:2,na:1}},
+    {t:"un atelier de poterie animé par un philosophe en sandales", p:{in:2,cu:1}},
+    {t:"rien. Le guide est vexé. Tu assumes pleinement.", p:{de:3}}
+  ]},
+  {q:"Une vache te fixe intensément depuis son pré. Tu…", r:[
+    {t:"la fixes aussi. Personne ne cligne. C'est beau.", p:{na:2,de:1}},
+    {t:"lui demandes la direction du prochain col", p:{ac:2,na:1}},
+    {t:"lui racontes l'histoire de l'abbaye derrière elle", p:{cu:2}},
+    {t:"te demandes, sans honte, quel fromage elle produit", p:{ga:2}}
+  ]},
+  {q:"Ton dîner idéal du samedi soir :", r:[
+    {t:"une fondue partagée, même si « ce n'est pas la saison »", p:{ga:2,de:1}, lg:"cheminee"},
+    {t:"un plateau de fruits de mer face au port, avec une mouette qui te juge", p:{ga:2,na:1}},
+    {t:"un plat inconnu dans un bistrot sans carte ni enseigne", p:{in:2,vi:1,ga:1}},
+    {t:"un sandwich écrasé, mangé au sommet de quelque chose", p:{ac:2,na:1}}
+  ]},
+  {q:"Dimanche, 17 h. Le train du retour part dans une heure. Tu es…", r:[
+    {t:"encore dans le bain, en pleine négociation avec le temps", p:{de:2}, lg:"bain"},
+    {t:"en train de pédaler très vite vers la gare, comme dans un film d'action", p:{ac:2,in:1}},
+    {t:"à la boulangerie, à acheter « de quoi tenir jusqu'à Paris »", p:{ga:2}},
+    {t:"au musée, devant le dernier panneau explicatif. Le plus long.", p:{cu:2,vi:1}}
+  ]},
+  {q:"Ta phrase préférée en week-end :", r:[
+    {t:"« On ne met pas de réveil. »", p:{de:2}},
+    {t:"« C'est juste derrière la colline. » (c'est faux)", p:{ac:2,na:1}},
+    {t:"« Tu as réservé où, ce soir ? »", p:{vi:2,ga:1}},
+    {t:"« Attends… c'est quoi, ce truc ? »", p:{in:2,cu:1}}
+  ]},
+  {q:"Vu du ciel par un drone, ton week-end parfait ressemble à :", r:[
+    {t:"un petit point immobile au bord d'un lac", p:{de:2,na:1}},
+    {t:"une trace GPS en forme de chameau", p:{ac:2,in:1}},
+    {t:"une ville qui grouille, avec toi pile au centre d'une terrasse", p:{vi:2,ga:1}},
+    {t:"deux silhouettes devant une cathédrale, la tête renversée en arrière", p:{cu:2}}
+  ]}
+];
