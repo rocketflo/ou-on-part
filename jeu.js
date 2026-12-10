@@ -33,7 +33,7 @@ const S = {
   repA: [], repB: [],
   joueur: "A", scene: 0,
   deja: [], garde: null, arbitre: null,
-  verdict: null, med: null
+  verdict: null, med: null, final: null
 };
 
 const $app = () => document.getElementById("app");
@@ -374,22 +374,38 @@ const ECRANS = {
           <span class="flap voie">${role}</span></div>`).join("")}
       </div>`;
     const carte = ([k, role]) => {
-      const d = v[k], lg = choisirLogement(d, ind);
+      const d = v[k], lg = choisirLogement(d, ind), e = ENVIE[d.id] || {f:[]};
       const titre = detente ? lg.charAt(0).toUpperCase() + lg.slice(1) : d.n;
       return `
-      <article class="carte carte-${k}">
-        <div class="carte-tete"><span class="role">${role}</span>${fiab(d)}</div>
-        <h3>${esc(titre)}</h3>${detente ? `<p class="sous">à ${esc(d.n)}</p>` : ""}
-        <p class="accroche">${esc(d.x)}</p>
-        <dl>
-          <div><dt>Train</dt><dd>${esc(d.g)}, arrivée ${esc(d.a)}, ${fmtTemps(d)}</dd></div>
-          ${sansVelo() ? "" : `<div><dt>Vélo</dt><dd>${d.km ? `≈ ${d.km} km depuis Paris. ` : ""}${regleVelo(d)}.${d.vv ? " Terrain vélo agréable." : ""}</dd></div>`}
-          <div><dt>Budget</dt><dd>${fmtBudget(d)} pour deux, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</dd></div>
-          ${detente ? "" : `<div><dt>Dormir</dt><dd>${esc(lg)}</dd></div>`}
-        </dl>
-        <div class="carte-actions">
-          <a class="btn btn-ligne btn-petit" href="${lienOT(d)}" target="_blank" rel="noopener">Voir l'office de tourisme</a>
-          <button class="btn btn-petit btn-plein" onclick="garder('${d.id}')">Plutôt dans cet esprit, relancer</button>
+      <article class="carte carte-${k}" id="carte-${d.id}">
+        <div class="carte-tourne">
+          <div class="cote recto">
+            <div class="carte-tete"><span class="role">${role}</span>${fiab(d)}</div>
+            <h3>${esc(titre)}</h3>${detente ? `<p class="sous">${esc(d.n)}</p>` : ""}
+            <p class="accroche">${esc(d.x)}</p>
+            <dl>
+              <div><dt>Train</dt><dd>${esc(d.g)}, arrivée ${esc(d.a)}, ${fmtTemps(d)}</dd></div>
+              ${sansVelo() ? "" : `<div><dt>Vélo</dt><dd>${d.km ? `≈ ${d.km} km depuis Paris. ` : ""}${regleVelo(d)}.${d.vv ? " Terrain vélo agréable." : ""}</dd></div>`}
+              <div><dt>Budget</dt><dd>${fmtBudget(d)} pour deux, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</dd></div>
+              ${detente ? "" : `<div><dt>Dormir</dt><dd>${esc(lg)}</dd></div>`}
+            </dl>
+            <div class="carte-actions">
+              <button class="btn btn-go btn-petit" onclick="retourner('${d.id}')">Retourner la carte</button>
+              <button class="btn btn-ligne btn-petit" onclick="garder('${d.id}')">Plutôt dans cet esprit, relancer</button>
+            </div>
+          </div>
+          <div class="cote verso" aria-hidden="true">
+            <figure class="photo" id="photo-${d.id}">
+              <div class="postale"><span>Bons baisers de</span><b>${esc(OT_PROPRE(d.n))}</b></div>
+            </figure>
+            <h4>À ne pas manquer</h4>
+            <ul class="incontournables">${e.f.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+            <div class="carte-actions">
+              <button class="btn btn-go" onclick="choisir('${k}')">On part là !</button>
+              <a class="btn btn-ligne btn-petit" href="${lienOT(d)}" target="_blank" rel="noopener">Voir l'office de tourisme</a>
+              <button class="btn btn-nu btn-petit" onclick="retourner('${d.id}')">Retourner la carte</button>
+            </div>
+          </div>
         </div>
       </article>`;
     };
@@ -419,6 +435,39 @@ const ECRANS = {
       <button class="btn btn-nu" onclick="location.hash=''; location.reload()">Nouvelle partie</button>
     </div>
     <p class="mini">Temps de trajet${sansVelo() ? "" : ", règles vélo"} et budgets indicatifs : vérifie sur SNCF Connect avant de réserver.</p>`;
+  },
+
+  final(){
+    const d = S.final, lg = choisirLogement(d, indicesLogement());
+    const confettis = Array.from({length:36}, (_,i) => `<i style="--x:${(i*37)%100}%;--d:${(i%7)*0.12}s;--r:${(i*53)%360}deg;--c:${["var(--orange)","var(--jaune)","var(--rose)","var(--blanc)","var(--prune)"][i%5]}"></i>`).join("");
+    return `
+    <div class="confettis" aria-hidden="true">${confettis}</div>
+    <section class="final">
+      <p class="etape">C'est décidé</p>
+      <h1 class="geant">${esc(S.nomA)} et ${esc(S.nomB)}, cap sur ${esc(OT_PROPRE(d.n))}&nbsp;!</h1>
+      <div class="billet billet-final">
+        <div class="billet-tete">
+          <span class="trou t1"></span><span class="trou t2"></span>
+          <h2>Billet définitif</h2>
+          <p>${esc(S.nomA)} & ${esc(S.nomB)}</p>
+        </div>
+        <dl class="zone">
+          <div><dt>Destination</dt><dd>${esc(d.n)}</dd></div>
+          <div><dt>Départ</dt><dd>${esc(d.g)}</dd></div>
+          <div><dt>Arrivée</dt><dd>${esc(d.a)}, ${fmtTemps(d)}</dd></div>
+          <div><dt>Séjour</dt><dd>${S.cadre[2]} jour${S.cadre[2]>1?"s":""}, ${fmtBudget(d)} pour deux</dd></div>
+          <div><dt>Dormir</dt><dd>${esc(lg)}</dd></div>
+        </dl>
+        <span class="tampon tampon-final">Bon pour départ</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-go" href="https://www.sncf-connect.com/" target="_blank" rel="noopener">Chercher les trains sur SNCF Connect</a>
+        <a class="btn btn-ligne" href="${lienOT(d)}" target="_blank" rel="noopener">Voir l'office de tourisme</a>
+        <button class="btn btn-ligne" onclick="annoncer()">Annoncer la nouvelle</button>
+        <button class="btn btn-nu" onclick="aller('verdict')">Revenir au verdict</button>
+        <button class="btn btn-nu" onclick="location.hash=''; location.reload()">Nouvelle partie</button>
+      </div>
+    </section>`;
   },
 
   mediation(){
@@ -487,7 +536,7 @@ const ECRANS = {
     <p class="etape">Le carnet</p>
     <h2 class="titre-verdict">Toutes les idées déjà sorties</h2>
     ${c.length ? `<ul class="carnet">${c.map(e => { const d = fiche(parId[e.id]); if (!d) return "";
-      return `<li class="${e.garde?"garde":""}"><b>${esc(d.n)}${e.garde ? " ★" : ""}</b><span>${esc(e.role)}, ${esc(e.duo)}, le ${esc(e.date)}</span><p>${esc(d.x)}</p>
+      return `<li class="${e.garde?"garde":""}"><b>${esc(d.n)}${e.choisie ? " ✓ choisie" : e.garde ? " ★" : ""}</b><span>${esc(e.role)}, ${esc(e.duo)}, le ${esc(e.date)}</span><p>${esc(d.x)}</p>
         <a href="${lienOT(d)}" target="_blank" rel="noopener">Voir l'office de tourisme</a></li>`; }).join("")}</ul>
       <button class="btn btn-nu" onclick="viderCarnet(this)">Vider le carnet</button>`
       : `<p class="chapo">Le carnet se remplit tout seul à chaque verdict. Lance une partie.</p>`}
@@ -558,6 +607,52 @@ function relancer(){ memoriserAffichees(); aller("calcul"); }
 function viderCarnet(btn){
   if (btn.dataset.ok){ ecrireCarnet([]); rendre(); return; }
   btn.dataset.ok = 1; btn.textContent = "Sûr ? Touche encore pour tout effacer";
+}
+
+/* --- Cartes retournables, photos, choix final --- */
+function retourner(id){
+  const c = document.getElementById("carte-" + id); if (!c) return;
+  const ret = c.classList.toggle("retournee");
+  c.querySelector(".recto").setAttribute("aria-hidden", ret);
+  c.querySelector(".verso").setAttribute("aria-hidden", !ret);
+  if (ret) chargerPhoto(id);
+}
+const PHOTOS = {};
+async function chargerPhoto(id){
+  const fig = document.getElementById("photo-" + id); if (!fig || fig.dataset.ok) return;
+  fig.dataset.ok = 1;
+  const d = DESTINATIONS.find(x => x.id === id), q = (ENVIE[id] && ENVIE[id].wp) || d.ot || OT_PROPRE(d.n);
+  try {
+    if (!PHOTOS[id]){
+      const url = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=pageimages%7Cinfo&inprop=url&pithumbsize=900&gsrsearch=" + encodeURIComponent(q);
+      const r = await fetch(url); const j = await r.json();
+      const page = j.query && Object.values(j.query.pages)[0];
+      if (!page || !page.thumbnail) return;
+      PHOTOS[id] = {src: page.thumbnail.source, page: page.fullurl, titre: page.title};
+    }
+    const ph = PHOTOS[id], img = new Image();
+    img.alt = ph.titre; img.decoding = "async"; img.src = ph.src;
+    img.onload = () => {
+      fig.innerHTML = "";
+      fig.appendChild(img);
+      const cap = document.createElement("figcaption");
+      const a = document.createElement("a"); a.href = ph.page; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Photo : Wikipédia";
+      cap.appendChild(a); fig.appendChild(cap);
+    };
+  } catch(e){ /* pas de réseau : la carte postale reste affichée */ }
+}
+function choisir(k){
+  S.final = S.verdict[k];
+  const c = lireCarnet(), e = c.find(x => x.id === S.final.id && x.duo === duo());
+  if (e){ e.choisie = true; e.garde = true; } else c.unshift({id:S.final.id, role:"Destination choisie", duo:duo(), date:new Date().toLocaleDateString("fr-FR"), garde:true, choisie:true});
+  ecrireCarnet(c);
+  aller("final");
+}
+function annoncer(){
+  const d = S.final;
+  const texte = `C'est décidé, cap sur ${OT_PROPRE(d.n)} ! Départ ${d.g}, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}.`;
+  if (navigator.share){ navigator.share({title:"Où on part ?", text:texte}).catch(() => {}); return; }
+  navigator.clipboard.writeText(texte).then(() => toast("Message copié. Colle-le où tu veux."), () => toast(texte));
 }
 
 /* --- Médiation --- */

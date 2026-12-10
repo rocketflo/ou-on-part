@@ -43,6 +43,7 @@ b{font-weight:700}
 /* --- Boutons --- */
 .btn{display:flex; align-items:center; justify-content:center; text-align:center; min-height:56px; padding:12px 22px; border-radius:999px;
   border:2.5px solid var(--prune); background:transparent; font-weight:700; font-size:17px; text-decoration:none; transition:transform .1s, box-shadow .1s}
+a.btn{color:var(--prune)}
 .btn-go{background:var(--orange); color:var(--prune); box-shadow:0 5px 0 var(--prune)}
 .btn-go:active{transform:translateY(5px); box-shadow:0 0 0 var(--prune)}
 .btn-go:disabled{background:var(--blanc); opacity:.55; box-shadow:none; cursor:not-allowed}
@@ -197,6 +198,42 @@ body[data-ecran="scene"] .retour{color:var(--blanc)}
 .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--prune); color:var(--blanc);
   padding:12px 18px; border-radius:999px; font-size:15px; z-index:9; max-width:90vw; text-align:center}
 @media (max-width:360px){ .tab-tete, .tab-ligne{grid-template-columns:52px minmax(0,1fr) 78px} .flap{font-size:13px} .noms{grid-template-columns:1fr} }
+</style>
+<style>
+/* --- Cartes retournables --- */
+.carte{perspective:1400px; padding:0; background:none; border:0; box-shadow:none}
+.carte-tourne{display:grid; transition:transform .55s cubic-bezier(.3,1.3,.5,1); transform-style:preserve-3d}
+.carte.retournee .carte-tourne{transform:rotateY(180deg)}
+.cote{grid-area:1/1; -webkit-backface-visibility:hidden; backface-visibility:hidden; border:2.5px solid var(--prune); border-radius:20px; padding:18px; box-shadow:6px 8px 0 var(--prune); background:var(--rose)}
+.carte-pepite .cote{background:var(--blanc)}
+.carte-gros .cote{background:var(--jaune)}
+.verso{transform:rotateY(180deg); background:var(--blanc)!important; display:flex; flex-direction:column}
+.photo{margin:-6px -6px 14px; border-radius:14px; overflow:hidden; position:relative; aspect-ratio:4/3; background:var(--ciel)}
+.photo img{width:100%; height:100%; object-fit:cover; display:block}
+.photo figcaption{position:absolute; right:8px; bottom:8px; background:rgba(58,29,78,.8); border-radius:8px; padding:3px 8px; font-size:12px}
+.photo figcaption a{color:var(--blanc)}
+.postale{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:20px; color:var(--prune);
+  background:repeating-linear-gradient(-45deg, var(--ciel) 0 18px, #9BD3EC 18px 36px)}
+.postale span{font-weight:500}
+.postale b{font:400 clamp(30px,9vw,42px)/1.05 var(--affiche); text-wrap:balance}
+.postale::after{content:""; position:absolute; top:14px; right:14px; width:46px; height:56px; border:3px dashed var(--prune); border-radius:4px; background:var(--jaune)}
+.verso h4{font:400 22px var(--affiche); margin:0 0 8px}
+.incontournables{margin:0; padding-left:20px; display:grid; gap:6px}
+.verso .carte-actions{margin-top:auto; padding-top:16px}
+/* --- Écran final --- */
+body[data-ecran="final"]{background:var(--orange)}
+.final{position:relative; z-index:1; padding-top:10px}
+.billet-final{margin:8px 0 34px; transform:rotate(-1.5deg); overflow:visible}
+.billet-final .billet-tete{border-radius:19px 19px 0 0}
+.billet-final dl{margin:0; display:grid; gap:10px; padding:18px 22px 30px}
+.billet-final dl div{display:grid; grid-template-columns:96px 1fr; gap:10px}
+.billet-final dt{font-weight:700}
+.billet-final dd{margin:0}
+.tampon-final{right:18px; bottom:-20px; font-size:20px; transform:rotate(-7deg); animation:coup .5s .5s cubic-bezier(.2,1.6,.4,1) both; scale:2.4; opacity:0}
+.confettis{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0}
+.confettis i{position:absolute; top:-20px; left:var(--x); width:10px; height:16px; background:var(--c); border:1.5px solid var(--prune); border-radius:2px;
+  rotate:var(--r); animation:pluie 2.6s var(--d) ease-in forwards}
+@keyframes pluie{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
   <main id="app"></main>
   <script src="donnees.js"></script>
