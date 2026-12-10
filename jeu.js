@@ -31,7 +31,7 @@ const S = {
   repA: [], repB: [],
   joueur: "A", scene: 0,
   deja: [], garde: null, arbitre: null,
-  verdict: null, med: null, final: null
+  verdict: null, med: null, final: null, relances: 0
 };
 
 const $app = () => document.getElementById("app");
@@ -481,6 +481,24 @@ const ECRANS = {
     </section>`;
   },
 
+  doute(){
+    const n = S.relances;
+    const titre = n === 3 ? "Euh, OK, on relance. Mais vous êtes sûrs que vous allez finir d'accord ?"
+                : `${n} relances. Le guichetier a commencé à tricoter.`;
+    const sous = n === 3 ? `Neuf destinations écartées. Le pigeon voyageur commence à douter de vous.`
+               : `Plus de ${n * 3} destinations écartées. Il reste des trains, mais la patience du guichet a ses limites.`;
+    return `
+    <section class="plein doute">
+      <p class="etape">Message du guichet</p>
+      <h1 class="geant">${typo(titre)}</h1>
+      <p class="chapo">${sous}</p>
+      <div class="actions">
+        <button class="btn btn-go" onclick="relancerQuandMeme()">Relance quand même, on t'a pas demandé ton avis</button>
+        <button class="btn btn-ligne" onclick="recommencerTest()">Ouais, OK, bon, on recommence le test</button>
+      </div>
+    </section>`;
+  },
+
   mediation(){
     return `
     <p class="etape">Médiation officielle</p>
@@ -650,7 +668,19 @@ function repondre(k, btn){
 function validerInvite(){ S.nomB = document.getElementById("nB").value.trim() || "Joueur 2"; S.joueur = "B"; S.scene = 0; S.repB = []; aller("scene"); }
 function memoriserAffichees(){ const v = S.verdict; [v.match, v.pepite, v.gros].forEach(d => d && S.deja.push(d.id)); }
 function garder(id){ S.garde = DESTINATIONS.find(d => d.id === id); marquerGarde(id); memoriserAffichees(); aller("calcul"); }
-function relancer(){ memoriserAffichees(); aller("calcul"); }
+function relancer(){
+  S.relances++;
+  if (S.relances % 3 === 0){ aller("doute"); return; }
+  relancerQuandMeme();
+}
+function relancerQuandMeme(){ memoriserAffichees(); aller("calcul"); }
+function recommencerTest(){
+  S.deja = []; S.garde = null; S.arbitre = null; S.relances = 0; S.verdict = null;
+  S.scene = 0;
+  if (S.invite){ S.repB = []; S.joueur = "B"; }
+  else { S.repA = []; S.repB = []; S.joueur = "A"; }
+  aller("scene");
+}
 function viderCarnet(btn){
   if (btn.dataset.ok){ ecrireCarnet([]); rendre(); return; }
   btn.dataset.ok = 1; btn.textContent = "Sûr ? Touche encore pour tout effacer";
