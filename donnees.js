@@ -158,29 +158,82 @@ const REGLES_VELO = {
 };
 
 /* ---------- LES SCÈNES ----------
+   Dans l'ordre du séjour : départ, arrivée, samedi, dimanche, retour, souvenir.
+   quand  = repère affiché au-dessus de la question (séjour de 2 jours ou plus)
+   quand1 = repère pour une sortie d'une journée
+   q1     = (facultatif) question adaptée à une sortie d'une journée
    Chaque réponse : t = texte, p = effet sur le profil,
-   lg = indice de logement (bain, cheminee, roulotte, cabane, refuge)  */
+   lg = indice de logement (bain, cheminee, roulotte, cabane, refuge),
+   tsv = texte de remplacement en mode sans vélo ; alt = scène de remplacement sans vélo ;
+   v0 = repères et questions pour le mode « à vélo depuis Paris » ; tv = texte pour le mode « train + vélo ».
+   ATTENTION : changer l'ordre des scènes rend les anciens liens partagés incohérents. */
 const SCENES = [
-  {q:"Dimanche, 11 h. Tu es…", r:[
-    {t:"en peignoir dans un bain nordique, à négocier cinq minutes de plus avec la vapeur", p:{de:2,in:1}, lg:"bain"},
-    {t:"en haut d'une colline, essoufflé·e, à prétendre que c'est pour la vue", p:{ac:2,na:1}},
-    {t:"devant un étal, à juger un comté 24 mois comme un jury de télé-crochet", p:{ga:2,vi:1}},
-    {t:"dans une église romane, à chuchoter « c'est quoi déjà, une abside ? »", p:{cu:2}}
+  {quand:"Vendredi, 18 h", quand1:"Samedi, 7 h", q:"Un pigeon voyageur atterrit sur ton bureau : « Départ dans 10 minutes. » Tu emportes :",
+   q1:"Un pigeon voyageur tape à ta fenêtre : « Départ dans 10 minutes. » Tu emportes :", r:[
+    {t:"un plaid et un livre, le reste est négociable", p:{de:2}, lg:"cheminee"},
+    {t:"une chambre à air et trois barres de céréales", tsv:"des chaussures de marche et trois barres de céréales", p:{ac:2,na:1}},
+    {t:"un tire-bouchon. Par principe.", p:{ga:2}},
+    {t:"un guide du patrimoine roman de 1974, trouvé chez un bouquiniste", p:{cu:2,in:1}}
   ]},
-  {q:"Samedi, 19 h. La météo annonce de la pluie. Ta réaction :", r:[
-    {t:"Parfait. Cheminée, plaid, roman de 600 pages. Que personne ne m'appelle.", p:{de:2}, lg:"cheminee"},
-    {t:"Une pluie fine, c'est un spa gratuit. Je sors.", p:{na:2,ac:1}},
-    {t:"On se réfugie dans un musée pour faire semblant de comprendre l'art contemporain.", p:{cu:2,vi:1}},
-    {t:"On dort dans une roulotte pour que la pluie nous joue de la batterie.", p:{in:2,de:1}, lg:"roulotte"}
+  {quand:"Vendredi, 19 h, dans le train", quand1:"Samedi, 8 h, dans le train", q:"Le train démarre. Ta phrase pour lancer le week-end :", q1:"Le train démarre. Ta phrase pour lancer la journée :",
+   v0:{quand:"Vendredi, 19 h, en selle", quand1:"Samedi, 8 h, en selle", q:"Premier coup de pédale. Ta phrase pour lancer le week-end :", q1:"Premier coup de pédale. Ta phrase pour lancer la journée :"}, r:[
+    {t:"« On ne met pas de réveil. »", p:{de:2}},
+    {t:"« C'est juste derrière la colline. » (c'est faux)", p:{ac:2,na:1}},
+    {t:"« Tu as réservé où, ce soir ? »", p:{vi:2,ga:1}},
+    {t:"« Attends… c'est quoi, ce truc ? »", p:{in:2,cu:1}}
   ]},
-  {q:"Un inconnu en cape te tend une carte au trésor. Tu…", r:[
+  {quand:"Vendredi, 22 h, à l'arrivée", quand1:"Samedi, 9 h, à l'arrivée", q:"Tu ne peux dormir que dans un seul de ces endroits :",
+   q1:"Pour la sieste de l'après-midi, tu ne peux choisir qu'un seul de ces endroits :", r:[
+    {t:"une cabane perchée avec un bain fumant sur la terrasse", p:{de:2,na:1}, lg:"cabane"},
+    {t:"une roulotte ayant appartenu (paraît-il) à un dompteur d'ours", p:{in:3}, lg:"roulotte"},
+    {t:"un appartement au-dessus d'une boulangerie, odeur de croissant incluse", p:{vi:2,ga:1}},
+    {t:"un refuge à 1 800 m où il faut mériter sa soupe", p:{ac:2,na:2}, lg:"refuge"}
+  ]},
+  {quand:"Samedi, 10 h", quand1:"Samedi, 10 h", q:"Le guide local, très sérieux, te propose une activité :", r:[
+    {t:"une visite de caves avec dégustation « pédagogique »", p:{ga:2,cu:1}},
+    {t:"40 km de voie verte « plutôt plats » (selon lui)", tsv:"15 km de sentier « plutôt plat » (selon lui)", p:{ac:2,na:1}},
+    {t:"un atelier de poterie animé par un philosophe en sandales", p:{in:2,cu:1}},
+    {t:"rien. Le guide est vexé. Tu assumes pleinement.", p:{de:3}}
+  ]},
+  {quand:"Samedi, 12 h 30", quand1:"Samedi, 12 h 30", q:"Un inconnu en cape te tend une carte au trésor. Tu…", r:[
     {t:"la plies en avion : tu as rendez-vous avec une sieste", p:{de:2}},
     {t:"suis le chemin, même s'il traverse une forêt et deux vaches méfiantes", p:{na:2,ac:1}},
     {t:"demandes s'il y a un bistrot au point X", p:{ga:2}},
     {t:"exiges d'abord une datation au carbone 14", p:{cu:1,in:1}}
   ]},
-  {q:"Si ton vélo pouvait parler, après ce week-end il dirait :",
-   alt:{q:"Si ta valise pouvait parler, après ce week-end elle dirait :", r:[
+  {quand:"Samedi, 15 h", quand1:"Samedi, 14 h", q:"Une vache te fixe intensément depuis son pré. Tu…", r:[
+    {t:"la fixes aussi. Personne ne cligne. C'est beau.", p:{na:2,de:1}},
+    {t:"lui demandes la direction du prochain col", p:{ac:2,na:1}},
+    {t:"lui racontes l'histoire de l'abbaye derrière elle", p:{cu:2}},
+    {t:"te demandes, sans honte, quel fromage elle produit", p:{ga:2}}
+  ]},
+  {quand:"Samedi, 19 h", quand1:"Samedi, 16 h", q:"La météo annonce de la pluie. Ta réaction :", r:[
+    {t:"Parfait. Cheminée, plaid, roman de 600 pages. Que personne ne m'appelle.", p:{de:2}, lg:"cheminee"},
+    {t:"Une pluie fine, c'est un spa gratuit. Je sors.", p:{na:2,ac:1}},
+    {t:"On se réfugie dans un musée pour faire semblant de comprendre l'art contemporain.", p:{cu:2,vi:1}},
+    {t:"On dort dans une roulotte pour que la pluie nous joue de la batterie.", p:{in:2,de:1}, lg:"roulotte"}
+  ]},
+  {quand:"Samedi, 20 h 30", quand1:"Samedi, 17 h 30", q:"Ton repas idéal :", r:[
+    {t:"une fondue partagée, même si « ce n'est pas la saison »", p:{ga:2,de:1}, lg:"cheminee"},
+    {t:"un plateau de fruits de mer face au port, avec une mouette qui te juge", p:{ga:2,na:1}},
+    {t:"un plat inconnu dans un bistrot sans carte ni enseigne", p:{in:2,vi:1,ga:1}},
+    {t:"un sandwich écrasé, mangé au sommet de quelque chose", p:{ac:2,na:1}}
+  ]},
+  {quand:"Dimanche, 11 h", quand1:"Samedi, 18 h", q:"Il est l'heure de la dernière balade. Tu es…", r:[
+    {t:"en peignoir dans un bain nordique, à négocier cinq minutes de plus avec la vapeur", p:{de:2,in:1}, lg:"bain"},
+    {t:"en haut d'une colline, essoufflé·e, à prétendre que c'est pour la vue", p:{ac:2,na:1}},
+    {t:"devant un étal, à juger un comté 24 mois comme un jury de télé-crochet", p:{ga:2,vi:1}},
+    {t:"dans une église romane, à chuchoter « c'est quoi déjà, une abside ? »", p:{cu:2}}
+  ]},
+  {quand:"Dimanche, 17 h", quand1:"Samedi, 19 h", q:"Le train du retour part dans une heure. Tu es…",
+   v0:{q:"Il faut repartir à vélo vers Paris dans une heure. Tu es…"}, r:[
+    {t:"encore dans le bain, en pleine négociation avec le temps", p:{de:2}, lg:"bain"},
+    {t:"en train de gonfler tes pneus en panique, comme dans un film d'action", tv:"en train de pédaler très vite vers la gare, comme dans un film d'action", tsv:"en train de courir vers la gare, comme dans un film d'action", p:{ac:2,in:1}},
+    {t:"à la boulangerie, à acheter « de quoi tenir jusqu'à Paris »", p:{ga:2}},
+    {t:"au musée, devant le dernier panneau explicatif. Le plus long.", p:{cu:2,vi:1}}
+  ]},
+  {quand:"Dimanche, 21 h, de retour à Paris", quand1:"Samedi, 22 h, de retour à Paris", q:"Si ton vélo pouvait parler, il dirait :",
+   alt:{q:"Si ta valise pouvait parler, elle dirait :", q1:"Si ta besace pouvait parler, elle dirait :", r:[
     {t:"« On ne m'a pas ouverte. Respect. »", p:{de:2,ac:-1}},
     {t:"« 25 000 pas par jour. J'ai porté des chaussures de rechange pour rien. »", p:{ac:3}},
     {t:"« Je suis pleine de terrines. Je ne ferme plus. »", p:{ga:2,ac:1}},
@@ -192,49 +245,7 @@ const SCENES = [
     {t:"« On s'est arrêtés à chaque boulangerie. Chaque. »", p:{ga:2,ac:1}},
     {t:"« J'ai dormi dans un ancien moulin. Toi aussi, d'ailleurs. »", p:{in:2}}
   ]},
-  {q:"Un pigeon voyageur atterrit sur ton bureau : « Départ dans 10 minutes. » Tu emportes :", r:[
-    {t:"un plaid et un livre, le reste est négociable", p:{de:2}, lg:"cheminee"},
-    {t:"une chambre à air et trois barres de céréales", tsv:"des chaussures de marche et trois barres de céréales", p:{ac:2,na:1}},
-    {t:"un tire-bouchon. Par principe.", p:{ga:2}},
-    {t:"un guide du patrimoine roman de 1974, trouvé chez un bouquiniste", p:{cu:2,in:1}}
-  ]},
-  {q:"Tu ne peux dormir que dans un seul de ces endroits :", r:[
-    {t:"une cabane perchée avec un bain fumant sur la terrasse", p:{de:2,na:1}, lg:"cabane"},
-    {t:"une roulotte ayant appartenu (paraît-il) à un dompteur d'ours", p:{in:3}, lg:"roulotte"},
-    {t:"un appartement au-dessus d'une boulangerie, odeur de croissant incluse", p:{vi:2,ga:1}},
-    {t:"un refuge à 1 800 m où il faut mériter sa soupe", p:{ac:2,na:2}, lg:"refuge"}
-  ]},
-  {q:"Le guide local, très sérieux, te propose une activité :", r:[
-    {t:"une visite de caves avec dégustation « pédagogique »", p:{ga:2,cu:1}},
-    {t:"40 km de voie verte « plutôt plats » (selon lui)", tsv:"15 km de sentier « plutôt plat » (selon lui)", p:{ac:2,na:1}},
-    {t:"un atelier de poterie animé par un philosophe en sandales", p:{in:2,cu:1}},
-    {t:"rien. Le guide est vexé. Tu assumes pleinement.", p:{de:3}}
-  ]},
-  {q:"Une vache te fixe intensément depuis son pré. Tu…", r:[
-    {t:"la fixes aussi. Personne ne cligne. C'est beau.", p:{na:2,de:1}},
-    {t:"lui demandes la direction du prochain col", p:{ac:2,na:1}},
-    {t:"lui racontes l'histoire de l'abbaye derrière elle", p:{cu:2}},
-    {t:"te demandes, sans honte, quel fromage elle produit", p:{ga:2}}
-  ]},
-  {q:"Ton dîner idéal du samedi soir :", r:[
-    {t:"une fondue partagée, même si « ce n'est pas la saison »", p:{ga:2,de:1}, lg:"cheminee"},
-    {t:"un plateau de fruits de mer face au port, avec une mouette qui te juge", p:{ga:2,na:1}},
-    {t:"un plat inconnu dans un bistrot sans carte ni enseigne", p:{in:2,vi:1,ga:1}},
-    {t:"un sandwich écrasé, mangé au sommet de quelque chose", p:{ac:2,na:1}}
-  ]},
-  {q:"Dimanche, 17 h. Le train du retour part dans une heure. Tu es…", r:[
-    {t:"encore dans le bain, en pleine négociation avec le temps", p:{de:2}, lg:"bain"},
-    {t:"en train de pédaler très vite vers la gare, comme dans un film d'action", tsv:"en train de courir vers la gare, comme dans un film d'action", p:{ac:2,in:1}},
-    {t:"à la boulangerie, à acheter « de quoi tenir jusqu'à Paris »", p:{ga:2}},
-    {t:"au musée, devant le dernier panneau explicatif. Le plus long.", p:{cu:2,vi:1}}
-  ]},
-  {q:"Ta phrase préférée en week-end :", r:[
-    {t:"« On ne met pas de réveil. »", p:{de:2}},
-    {t:"« C'est juste derrière la colline. » (c'est faux)", p:{ac:2,na:1}},
-    {t:"« Tu as réservé où, ce soir ? »", p:{vi:2,ga:1}},
-    {t:"« Attends… c'est quoi, ce truc ? »", p:{in:2,cu:1}}
-  ]},
-  {q:"Vu du ciel par un drone, ton week-end parfait ressemble à :", r:[
+  {quand:"Lundi, 10 h, au bureau", quand1:"Lundi, 10 h, au bureau", q:"Tu repenses à ce week-end. Vu du ciel par un drone, il ressemblait à :", r:[
     {t:"un petit point immobile au bord d'un lac", p:{de:2,na:1}},
     {t:"une trace GPS en forme de chameau", p:{ac:2,in:1}},
     {t:"une ville qui grouille, avec toi pile au centre d'une terrasse", p:{vi:2,ga:1}},

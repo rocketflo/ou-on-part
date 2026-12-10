@@ -37,16 +37,27 @@ const S = {
 };
 
 const $app = () => document.getElementById("app");
+// Typographie française : espace fine insécable avant : ; ! ? » et après «
+const typo = s => String(s).replace(/ ([:;!?»])/g, "\u202F$1").replace(/« /g, "«\u202F");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sansVelo = () => S.cadre[0] === 2;
 const nomDe = j => j === "A" ? S.nomA : S.nomB;
 
 /* ---------------- Scènes (variantes sans vélo) ---------------- */
 function scene(i){
-  const sc = SCENES[i];
-  if (!sansVelo()) return sc;
-  if (sc.alt) return sc.alt;
-  return {q: sc.q, r: sc.r.map(r => r.tsv ? {...r, t: r.tsv} : r)};
+  const base = SCENES[i], unJour = S.cadre[2] === 1;
+  const sc = S.cadre[0] === 0 && base.v0 ? {...base, ...base.v0} : base;
+  if (S.cadre[0] === 1) return varier({...sc, r: sc.r.map(x => x.tv ? {...x, t: x.tv} : x)}, unJour);
+  return varier(sc, unJour);
+}
+function varier(sc, unJour){
+  let q = sc.q, r = sc.r;
+  if (sansVelo()){
+    if (sc.alt){ q = sc.alt.q; r = sc.alt.r; if (unJour && sc.alt.q1) return {quand: sc.quand1, q: sc.alt.q1, r}; }
+    else r = r.map(x => x.tsv ? {...x, t: x.tsv} : x);
+  }
+  if (unJour) return {quand: sc.quand1 || sc.quand, q: sc.q1 && !(sansVelo() && sc.alt) ? sc.q1 : q, r};
+  return {quand: sc.quand, q, r};
 }
 
 /* ---------------- Lien (encodage) ---------------- */
@@ -297,9 +308,10 @@ const ECRANS = {
       <span class="compteur">Question ${si+1} sur ${SCENES.length}</span>
     </div>
     <div class="fil"><i style="width:${(si/SCENES.length)*100}%"></i></div>
-    <h2 class="question">${sc.q}</h2>
+    ${sc.quand ? `<p class="quand"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${sc.quand}</p>` : ""}
+    <h2 class="question">${typo(sc.q)}</h2>
     <div class="reponses">
-      ${ordre.map((k,i) => `<button class="sticker s${i}" onclick="repondre(${k}, this)">${sc.r[k].t}</button>`).join("")}
+      ${ordre.map((k,i) => `<button class="sticker s${i}" onclick="repondre(${k}, this)">${typo(sc.r[k].t)}</button>`).join("")}
     </div>
     ${si>0 ? `<button class="retour" onclick="S.scene--; (S.joueur==='A'?S.repA:S.repB).pop(); rendre()">Revenir à la question précédente</button>` : ""}`;
   },
