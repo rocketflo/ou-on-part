@@ -26,6 +26,9 @@ body[data-ecran="scene"], body[data-ecran="calcul"]{background:var(--prune); col
 body[data-ecran="passe"], body[data-ecran="envoi"]{background:var(--orange); color:var(--prune)}
 body[data-ecran="mediation"], body[data-ecran="chifoumi"], body[data-ecran="doute"]{background:var(--jaune)}
 body[data-ecran="duel"]{background:var(--prune)}
+body[data-ecran="impasse"]{background:var(--prune); color:var(--blanc)}
+.panneau{align-self:flex-start; background:var(--orange); color:var(--prune); border:3px solid var(--blanc); border-radius:12px; padding:10px 18px 12px; transform:rotate(-4deg); font:400 26px var(--affiche); margin-bottom:10px}
+.mini-gauche{font-size:14px; opacity:.7; margin:6px 0 0}
 #app{max-width:540px; margin:0 auto; padding:max(18px, env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom))}
 button,input{font:inherit; color:inherit}
 button{cursor:pointer}

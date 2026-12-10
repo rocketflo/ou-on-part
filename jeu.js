@@ -499,6 +499,16 @@ const ECRANS = {
     </section>`;
   },
 
+  impasse(){
+    return `
+    <section class="plein impasse">
+      <div class="panneau" aria-hidden="true"><span>Guichet fermé</span></div>
+      <h1 class="geant">${typo("Six relances. Le guichetier a rangé son tricot, éteint la lumière et emporté le pigeon.")}</h1>
+      <p class="chapo">${typo("On ne peut plus rien pour vous. Aucun train ne part d'ici, aucun bouton non plus.")}</p>
+      <p class="mini-gauche">${typo("Seule issue connue : recharger la page et tout reprendre depuis le début. Le carnet, lui, garde vos idées.")}</p>
+    </section>`;
+  },
+
   mediation(){
     return `
     <p class="etape">Médiation officielle</p>
@@ -670,6 +680,11 @@ function memoriserAffichees(){ const v = S.verdict; [v.match, v.pepite, v.gros].
 function garder(id){ S.garde = DESTINATIONS.find(d => d.id === id); marquerGarde(id); memoriserAffichees(); aller("calcul"); }
 function relancer(){
   S.relances++;
+  if (S.relances >= 6){
+    // Impasse volontaire : plus aucun bouton. On efface le lien pour qu'un rechargement reparte de l'accueil.
+    try { history.replaceState(null, "", location.pathname); } catch(e){}
+    aller("impasse"); return;
+  }
   if (S.relances % 3 === 0){ aller("doute"); return; }
   relancerQuandMeme();
 }
