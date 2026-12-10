@@ -22,8 +22,8 @@
 *{box-sizing:border-box; min-width:0}
 html,body{margin:0}
 body{background:var(--ciel); color:var(--prune); font:17px/1.45 var(--texte); -webkit-font-smoothing:antialiased; overflow-x:clip; transition:background .3s}
-body[data-ecran="scene"], body[data-ecran="calcul"]{background:var(--prune); color:var(--blanc)}
-body[data-ecran="passe"], body[data-ecran="envoi"]{background:var(--orange); color:var(--prune)}
+body[data-ecran="scene"], body[data-ecran="calcul"], body[data-ecran="bonus"]{background:var(--prune); color:var(--blanc)}
+body[data-ecran="passe"], body[data-ecran="envoi"], body[data-ecran="passeBonus"]{background:var(--orange); color:var(--prune)}
 body[data-ecran="mediation"], body[data-ecran="chifoumi"], body[data-ecran="doute"]{background:var(--jaune)}
 body[data-ecran="duel"]{background:var(--prune)}
 body[data-ecran="impasse"]{background:var(--prune); color:var(--blanc)}
@@ -131,6 +131,9 @@ a.btn{color:var(--prune)}
 .sticker.s0{rotate:-1deg} .sticker.s1{rotate:.8deg} .sticker.s2{rotate:-.5deg} .sticker.s3{rotate:1.2deg}
 .sticker:active, .sticker.choisi{background:var(--jaune); rotate:0deg; transform:scale(.98)}
 body[data-ecran="scene"] .retour{color:var(--blanc)}
+.duel-choix .sticker{min-height:96px; font-size:19px; text-align:center; justify-content:center}
+.ou{align-self:center; font:400 26px var(--affiche); color:var(--jaune); margin:-4px 0}
+.desaccords .btn + .btn{margin-top:10px}
 .plein{min-height:calc(100svh - 80px); display:flex; flex-direction:column; justify-content:center; gap:16px}
 .calcul .geant{color:var(--jaune); min-height:2.1em}
 .calcul .fil{margin:0}

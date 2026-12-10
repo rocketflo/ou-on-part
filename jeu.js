@@ -31,7 +31,10 @@ const S = {
   repA: [], repB: [],
   joueur: "A", scene: 0,
   deja: [], garde: null, arbitre: null,
-  verdict: null, med: null, final: null, relances: 0
+  verdict: null, med: null, final: null, relances: 0,
+  depuisLien: false,               // verdict ouvert depuis un lien complet
+  duels: null, bonusA: [], bonusB: [], bonusFait: false,
+  variantes: SCENES.map(() => 0)   // 0 = scène A, 1 = scène B, pour chaque moment du séjour
 };
 
 const $app = () => document.getElementById("app");
@@ -44,7 +47,7 @@ const nomDe = j => j === "A" ? S.nomA : S.nomB;
 
 /* ---------------- Scènes (variantes sans vélo) ---------------- */
 function scene(i){
-  const base = SCENES[i], unJour = S.cadre[2] === 1;
+  const base = S.variantes[i] && SCENES_B[i] ? {quand: SCENES[i].quand, quand1: SCENES[i].quand1, ...SCENES_B[i]} : SCENES[i], unJour = S.cadre[2] === 1;
   const sc = S.cadre[0] === 0 && base.v0 ? {...base, ...base.v0} : base;
   if (S.cadre[0] === 1) return varier({...sc, r: sc.r.map(x => x.tv ? {...x, t: x.tv} : x)}, unJour);
   return varier(sc, unJour);
@@ -63,7 +66,7 @@ function varier(sc, unJour){
 function lien(complet){
   const p = new URLSearchParams();
   p.set("c", S.cadre.join(""));
-  p.set("a", S.nomA); p.set("ra", S.repA.join(""));
+  p.set("a", S.nomA); p.set("ra", S.repA.join("")); p.set("v", S.variantes.join(""));
   if (complet){ p.set("b", S.nomB); p.set("rb", S.repB.join("")); }
   return location.origin + location.pathname + "#" + p.toString();
 }
@@ -76,9 +79,11 @@ function lireLien(){
   if (!(S.cadre[2] >= 1 && S.cadre[2] <= 5)) S.cadre[2] = 2;
   S.nomA = p.get("a") || "Joueur 1";
   S.repA = ra.split("").map(Number);
+  const v = p.get("v"); if (v) S.variantes = v.split("").map(Number);
   if (p.get("rb")){
     S.nomB = p.get("b") || "Joueur 2";
     S.repB = p.get("rb").split("").map(Number);
+    S.depuisLien = true;
     S.ecran = "calcul";
   } else { S.invite = true; S.solo = true; S.ecran = "invite"; }
 }
@@ -91,6 +96,12 @@ function profil(rep){
     if (r) for (const a in r.p) v[a] += r.p[a];
   });
   AXES.forEach(a => v[a] = Math.max(0, v[a]));
+  return v;
+}
+// Profil d'un joueur : ses 12 réponses + la manche bonus
+function profilDe(j){
+  const v = profil(j === "A" ? S.repA : S.repB);
+  (j === "A" ? S.bonusA : S.bonusB).forEach(ax => v[ax] += 3);
   return v;
 }
 function norm(v){
@@ -146,7 +157,7 @@ function fiche(d){ return d && sansVelo() && SANS_VELO[d.id] ? {...d, ...SANS_VE
 /* ---------------- Croisement ---------------- */
 function calculerVerdict(){
   const accent = v => { const o = {}; AXES.forEach(a => o[a] = v[a]*v[a]); return norm(o); };
-  let pA = accent(profil(S.repA)), pB = accent(profil(S.repB));
+  let pA = accent(profilDe("A")), pB = accent(profilDe("B"));
   if (S.garde){
     const g = norm(S.garde.p);
     const mix = p => { const o = {}; AXES.forEach(a => o[a] = p[a] + 0.35*g[a]); return norm(o); };
@@ -180,14 +191,14 @@ function calculerVerdict(){
 }
 
 function desaccords(){
-  const a = parts(profil(S.repA)), b = parts(profil(S.repB));
+  const a = parts(profilDe("A")), b = parts(profilDe("B"));
   const diff = AXES.map(x => ({x, v: a[x]-b[x]}));
   const plusA = [...diff].sort((p,q) => q.v-p.v), plusB = [...diff].sort((p,q) => p.v-q.v);
   const lignes = [];
   for (let i = 0; i < 2; i++)
     if (plusA[i].v > 0.06 && -plusB[i].v > 0.06)
       lignes.push(`<b>${esc(S.nomA)}</b> veut ${AXE_ENVIE[plusA[i].x]}, <b>${esc(S.nomB)}</b> veut ${AXE_ENVIE[plusB[i].x]}.`);
-  const compat = Math.round(100 * dot(norm(profil(S.repA)), norm(profil(S.repB))));
+  const compat = Math.round(100 * dot(norm(profilDe("A")), norm(profilDe("B"))));
   return {lignes, compat};
 }
 
@@ -371,7 +382,7 @@ const ECRANS = {
 
   verdict(){
     const v = S.verdict, dz = desaccords();
-    const pa = parts(profil(S.repA)), pb = parts(profil(S.repB));
+    const pa = parts(profilDe("A")), pb = parts(profilDe("B"));
     const ind = indicesLogement();
     const detente = (pa.de + pb.de)/2 >= 0.24;
     const lignes = [["match","Le match"],["pepite","La pépite"],["gros","Le gros coup"]].filter(([k]) => v[k]);
@@ -429,13 +440,15 @@ const ECRANS = {
     <p class="etape">Manche 3 sur 3 : le verdict</p>
     <h2 class="titre-verdict">${esc(S.nomA)} et ${esc(S.nomB)}, voici vos départs</h2>
     ${tableau}
+    ${S.bonusFait ? `<p class="note">Verdict affiné par la manche bonus.</p>` : ""}
     ${S.arbitre ? `<p class="note">Verdict revu en faveur de ${esc(nomDe(S.arbitre))}, vainqueur de la médiation.</p>` : ""}
     ${S.garde ? `<p class="note">Relance dans l'esprit de « ${esc(S.garde.n)} ».</p>` : ""}
     <section class="duo">
       <p class="compat">Compatibilité week-end <b>${dz.compat} %</b></p>
       <div class="profils">${barres(pa, S.nomA)}${barres(pb, S.nomB)}</div>
       ${dz.lignes.length ? `<div class="desaccords">${dz.lignes.map(l => `<p>${l}</p>`).join("")}
-        <button class="btn btn-go btn-petit" onclick="ouvrirMediation()">Régler ça par une médiation</button></div>`
+        <button class="btn btn-go btn-petit" onclick="ouvrirMediation()">Régler ça par une médiation</button>
+        ${bonusPossible() ? `<button class="btn btn-ligne btn-petit" onclick="lancerBonus()">Départagez-nous en 4 questions</button>` : ""}</div>`
         : `<div class="desaccords"><p>Aucun désaccord détecté. C'est suspect.</p></div>`}
     </section>
     ${lignes.map(carte).join("")}
@@ -494,8 +507,34 @@ const ECRANS = {
       <p class="chapo">${sous}</p>
       <div class="actions">
         <button class="btn btn-go" onclick="relancerQuandMeme()">Relance quand même, on t'a pas demandé ton avis</button>
+        ${bonusPossible() ? `<button class="btn btn-plein" onclick="lancerBonus()">Départagez-nous en 4 questions</button>` : ""}
         <button class="btn btn-ligne" onclick="recommencerTest()">Ouais, OK, bon, on recommence le test</button>
       </div>
+    </section>`;
+  },
+
+  bonus(){
+    const d = S.duels[S.scene], ordre = (S.scene + (S.joueur === "B" ? 1 : 0)) % 2 ? [1,0] : [0,1];
+    return `
+    <p class="etape">Manche bonus : le départage</p>
+    <div class="interro-tete">
+      <span class="suspect">${esc(nomDe(S.joueur))}</span>
+      <span class="compteur">Duel ${S.scene+1} sur ${S.duels.length}</span>
+    </div>
+    <div class="fil"><i style="width:${(S.scene/S.duels.length)*100}%"></i></div>
+    <h2 class="question">${typo(d.q)}</h2>
+    <div class="reponses duel-choix">
+      ${ordre.map((k,i) => `<button class="sticker s${i}" onclick="repondreBonus('${d.o[k].ax}', this)">${typo(d.o[k].t)}</button>${i === 0 ? `<span class="ou">ou</span>` : ""}`).join("")}
+    </div>`;
+  },
+
+  passeBonus(){
+    return `
+    <section class="plein">
+      <p class="etape">Manche bonus : changement de suspect</p>
+      <h1 class="geant">Passe le téléphone à ${esc(S.nomB)}.</h1>
+      <p class="chapo">${esc(S.nomA)}, pas de signes, pas de toussotements codés.</p>
+      <button class="btn btn-go" onclick="aller('bonus')">Je suis ${esc(S.nomB)}, au duel</button>
     </section>`;
   },
 
@@ -615,6 +654,36 @@ const APRES = {
   }
 };
 
+/* ---------------- Manche bonus : le départage ---------------- */
+const bonusPossible = () => !S.solo && !S.invite && !S.depuisLien && !S.bonusFait;
+function construireDuels(){
+  const a = parts(profilDe("A")), b = parts(profilDe("B"));
+  const diff = AXES.map(x => ({x, v: a[x] - b[x]}));
+  const plusA = [...diff].sort((p,q) => q.v - p.v), plusB = [...diff].sort((p,q) => p.v - q.v);
+  const paires = [], cle = (x,y) => [x,y].sort().join("-"), vues = new Set();
+  const ajouter = (x, y) => { if (x !== y && !vues.has(cle(x,y)) && paires.length < 4){ vues.add(cle(x,y)); paires.push([x,y]); } };
+  for (let i = 0; i < 3; i++) ajouter(plusA[i].x, plusB[i].x);                 // les désaccords
+  const top = (p) => AXES.map(x => [x, p[x]]).sort((u,v) => v[1]-u[1]).map(z => z[0]);
+  const tA = top(a), tB = top(b), couple = top(AXES.reduce((o,x) => (o[x] = a[x] + b[x], o), {}));
+  ajouter(tA[0], tA[1]); ajouter(tB[0], tB[1]);                                 // les profils hésitants
+  ajouter(couple[0], couple[1]); ajouter(couple[0], couple[2]); ajouter(couple[1], couple[2]);
+  return paires.map(([x,y], i) => ({q: DUEL_QUESTIONS[i], o: [x, y].map((ax, k) => ({ax, t: DUEL_OPTIONS[ax][(i + k*2) % 4]}))}));
+}
+function lancerBonus(){
+  S.duels = construireDuels(); S.bonusA = []; S.bonusB = []; S.joueur = "A"; S.scene = 0;
+  aller("bonus");
+}
+function repondreBonus(ax, btn){
+  btn.classList.add("choisi");
+  setTimeout(() => {
+    const liste = S.joueur === "A" ? S.bonusA : S.bonusB;
+    liste[S.scene] = ax;
+    if (S.scene < S.duels.length - 1){ S.scene++; rendre(); return; }
+    if (S.joueur === "A"){ S.joueur = "B"; S.scene = 0; aller("passeBonus"); return; }
+    S.bonusFait = true; S.relances = 0; memoriserAffichees(); aller("calcul");
+  }, 180);
+}
+
 /* ---------------- Billet : aides ---------------- */
 function pas(nom, valeur, unite, minOk, maxOk, moins, plus){
   return `<div class="jours">
@@ -663,6 +732,7 @@ function majBouton(){
 function composter(){
   S.nomA = S.nomA.trim(); S.nomB = S.nomB.trim();
   const f = document.querySelector(".billet"); f.classList.add("composte");
+  S.variantes = SCENES.map(() => Math.random() < 0.5 ? 0 : 1);   // un tirage par partie
   setTimeout(() => { S.joueur = "A"; S.scene = 0; S.repA = []; S.repB = []; aller("scene"); }, 750);
 }
 function repondre(k, btn){
@@ -691,6 +761,8 @@ function relancer(){
 function relancerQuandMeme(){ memoriserAffichees(); aller("calcul"); }
 function recommencerTest(){
   S.deja = []; S.garde = null; S.arbitre = null; S.relances = 0; S.verdict = null;
+  S.bonusA = []; S.bonusB = []; S.bonusFait = false; S.duels = null;
+  if (!S.invite) S.variantes = S.variantes.map(x => 1 - x);   // on recommence avec les autres scènes
   S.scene = 0;
   if (S.invite){ S.repB = []; S.joueur = "B"; }
   else { S.repA = []; S.repB = []; S.joueur = "A"; }

@@ -264,6 +264,88 @@ const SCENES = [
   ]}
 ];
 
+
+/* ---------- SCÈNES ALTERNATIVES (rejouabilité) ----------
+   Une variante par moment du séjour, dans le même ordre que SCENES.
+   À chaque partie, le jeu tire au hasard la scène A ou B pour chaque moment
+   (les repères horaires viennent de SCENES). « Recommencer le test » prend l'autre version. */
+const SCENES_B = [
+  {q:"Tu fais ton sac. Le dernier objet que tu glisses dedans :", r:[
+    {t:"des chaussons. Le confort n'est pas négociable.", p:{de:2}, lg:"cheminee"},
+    {t:"une lampe frontale, au cas où", p:{ac:1,na:2}},
+    {t:"une boîte vide, pour rapporter des choses à manger", p:{ga:2}},
+    {t:"un carnet pour noter les trucs bizarres qu'on va croiser", p:{in:2,cu:1}}
+  ]},
+  {q:"Ta voisine de siège te demande où tu vas. Tu réponds :",
+   v0:{q:"Au premier feu rouge, un cycliste te demande où tu vas. Tu réponds :"}, r:[
+    {t:"« Nulle part, et c'est voulu. »", p:{de:2}},
+    {t:"« Là où ça monte. »", p:{ac:2,na:1}},
+    {t:"« Là où on mange bien. »", p:{ga:2,vi:1}},
+    {t:"« Aucune idée, c'est un jeu qui a décidé. »", p:{in:2}}
+  ]},
+  {q:"À l'arrivée, l'hôte te remet une clé. Elle ouvre :", q1:"À l'arrivée, on te remet une clé pour la journée. Elle ouvre :", r:[
+    {t:"une chambre avec une baignoire à pattes de lion", p:{de:2}, lg:"bain"},
+    {t:"une yourte au milieu d'un champ", p:{na:2,in:1}, lg:"refuge"},
+    {t:"un studio au-dessus du meilleur restaurant de la ville", p:{vi:2,ga:1}},
+    {t:"une chambre dans un ancien moulin qui grince", p:{in:2,cu:1}}
+  ]},
+  {q:"Le ciel est parfait. Le programme :", r:[
+    {t:"un marché, un café, puis un deuxième café", p:{vi:1,ga:1,de:1}},
+    {t:"aller voir quelque chose de très haut, à pied", p:{ac:2,na:1}},
+    {t:"le château du coin, audioguide compris", p:{cu:2}},
+    {t:"une grasse matinée assumée. Le ciel attendra.", p:{de:3}}
+  ]},
+  {q:"Il est midi et demi et rien n'est prévu. Vous mangez :", r:[
+    {t:"un pique-nique sur une souche : pain, fromage, couteau suisse", p:{na:2,ga:1}},
+    {t:"dans le restaurant que tout le monde vous a conseillé", p:{ga:2,vi:1}},
+    {t:"une barre de céréales en marchant. Pas le temps.", p:{ac:2}},
+    {t:"dans un endroit qui n'a même pas de fiche sur internet", p:{in:2}}
+  ]},
+  {q:"Un panneau indique quatre directions. Tu prends :", r:[
+    {t:"« Point de vue, 2 h aller-retour »", p:{ac:2,na:1}},
+    {t:"« Musée de la vie d'autrefois »", p:{cu:2}},
+    {t:"« Salon de thé, 50 m »", p:{de:2,ga:1}},
+    {t:"« Curiosité locale (?) »", p:{in:2}}
+  ]},
+  {q:"Le soleil commence à baisser. Tu le regardes :", r:[
+    {t:"depuis un bain chaud en plein air", p:{de:2}, lg:"bain"},
+    {t:"en haut d'un sommet, essoufflé·e mais fier·e", p:{ac:2,na:1}},
+    {t:"depuis une terrasse, verre à la main", p:{vi:1,ga:1,de:1}},
+    {t:"depuis le toit d'un monument où tu n'as peut-être pas le droit d'être", p:{in:2,cu:1}}
+  ]},
+  {q:"Le serveur te propose « le plat du chef, surprise ». Tu :", r:[
+    {t:"acceptes, et tu prends aussi le dessert surprise", p:{ga:2,in:1}},
+    {t:"demandes le plus léger : demain, ça grimpe", p:{ac:2}},
+    {t:"demandes l'histoire du plat, de la recette et du chef", p:{cu:2}},
+    {t:"demandes si on peut le manger au coin du feu", p:{de:2}, lg:"cheminee"}
+  ]},
+  {q:"Le dernier souvenir à rapporter :", r:[
+    {t:"un pot de confiture locale. Voire trois.", p:{ga:2}},
+    {t:"un caillou ramassé au sommet", p:{ac:1,na:2}},
+    {t:"une carte postale d'un monument, envoyée à toi-même", p:{cu:2}},
+    {t:"une photo de toi endormi·e sur un transat", p:{de:2}}
+  ]},
+  {q:"Le train du retour a 40 minutes de retard. Tu :",
+   v0:{q:"Le retour à vélo s'annonce face au vent. Tu :"}, r:[
+    {t:"t'allonges sur un banc : c'est du bonus", p:{de:2}},
+    {t:"fais un dernier tour au pas de course", p:{ac:2}},
+    {t:"trouves une buvette juste en face", p:{ga:2}},
+    {t:"lis tous les panneaux d'information du coin, même les anciens", p:{cu:1,in:1}}
+  ]},
+  {q:"Tu racontes le week-end à un ami au téléphone. Ta première phrase :", q1:"Tu racontes la journée à un ami au téléphone. Ta première phrase :", r:[
+    {t:"« Rien. On n'a rien fait. C'était parfait. »", p:{de:2}},
+    {t:"« J'ai des courbatures à des endroits que je ne connaissais pas. »", p:{ac:3}},
+    {t:"« Il faut que je te parle d'un fromage. »", p:{ga:2}},
+    {t:"« Tu ne vas pas me croire. »", p:{in:2}}
+  ]},
+  {q:"Au bureau, quelqu'un remarque quelque chose chez toi. C'est :", r:[
+    {t:"ton teint reposé, presque suspect", p:{de:2}},
+    {t:"ta démarche raide, courbatures obligent", p:{ac:2,na:1}},
+    {t:"ta boîte remplie de spécialités locales", p:{ga:2}},
+    {t:"ton nouveau savoir sur l'architecture romane", p:{cu:2}}
+  ]}
+];
+
 /* ---------- TEXTES « SANS VÉLO » ----------
    Quand on choisit « Sans vélo », ces textes remplacent ceux de la fiche. */
 const SANS_VELO = {
@@ -385,4 +467,22 @@ const ENVIE = {
   colmar:{wp:"Colmar", f:["La Petite Venise","Riquewihr et Eguisheim","Le retable d'Issenheim"]},
   vosges:{wp:"Gérardmer", f:["Le lac de Gérardmer","La route des Crêtes","Un repas marcaire en ferme-auberge"]},
   luxembourg:{wp:"Luxembourg (ville)", f:["Le chemin de la Corniche","Les casemates du Bock","Le Mullerthal, la petite Suisse luxembourgeoise"]}
+};
+
+/* ---------- MANCHE BONUS : LE DÉPARTAGE ----------
+   4 duels construits sur les désaccords. Chaque réponse ajoute 3 points à l'envie choisie. */
+const DUEL_QUESTIONS = [
+  "Il ne reste qu'une place dans le dernier train. Elle est pour :",
+  "Le destin te tend deux billets. Tu n'as le droit d'en garder qu'un :",
+  "Une voyante te prédit le week-end idéal. Dans sa boule de cristal, elle voit :",
+  "Si tu devais le jurer sur ton peignoir, tu choisirais :"
+];
+const DUEL_OPTIONS = {
+  de:["une sieste homologuée de trois heures","un bain moussant avec vue sur rien du tout","un hamac et zéro programme","un plaid, un poêle et un chat qui n'est même pas le vôtre"],
+  ac:["une côte à 12 % que personne n'a demandée","un sentier de crête et des mollets qui chantent","un réveil à 6 h pour voir le soleil se lever d'en haut","une rando de 25 km « avec une pause, promis »"],
+  na:["un câlin prolongé à un chêne de 300 ans","une forêt où le réseau ne passe pas","un lac où il n'y a que vous et un héron","une prairie, des vaches et un silence total"],
+  vi:["une terrasse bruyante et un serveur qui vous tutoie","une ville où il se passe beaucoup trop de choses","un marché bondé un samedi matin","un bar caché derrière une fausse cabine téléphonique"],
+  ga:["un déjeuner de quatre heures, fromage obligatoire","une dégustation chez un vigneron très bavard","une boulangerie dont vous parlerez encore dans dix ans","un menu dont vous ne comprenez aucun mot"],
+  cu:["un musée avec un panneau explicatif de trois pages","une cathédrale à admirer la tête renversée","une visite guidée par un passionné intarissable","un château avec un fantôme officiel"],
+  in:["une nuit dans un phare désaffecté","un musée du tire-bouchon","une chambre dans une ancienne prison","un concours local de lancer de bottes"]
 };
