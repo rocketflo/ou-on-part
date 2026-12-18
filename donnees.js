@@ -346,6 +346,83 @@ const SCENES_B = [
   ]}
 ];
 
+/* ---------- TROISIÈME SÉRIE DE SCÈNES ----------
+   Même principe que SCENES_B : une scène par moment du séjour, dans le même ordre. */
+const SCENES_C = [
+  {q:"Ton téléphone sonne. C'est le week-end : il veut savoir comment se passer. Tu réponds :", r:[
+    {t:"« Doucement. Très doucement. »", p:{de:2}},
+    {t:"« Avec du dénivelé, et vite. »", p:{ac:2,na:1}},
+    {t:"« Avec une table déjà réservée, merci. »", p:{ga:2,vi:1}},
+    {t:"« Surprends-moi. »", p:{in:2}}
+  ]},
+  {q:"Dans le wagon, tu sors de ton sac :", v0:{q:"Avant de partir, tu glisses dans ta sacoche :"}, r:[
+    {t:"un masque de sommeil", p:{de:2}},
+    {t:"une carte IGN pliée n'importe comment", p:{na:2,ac:1}},
+    {t:"un saucisson et un couteau", p:{ga:2}},
+    {t:"un livre sur l'histoire de la région", p:{cu:2}}
+  ]},
+  {q:"À l'arrivée, l'hôte te propose un « petit plus » :", q1:"À l'arrivée, l'office de tourisme te propose un « petit plus » :", r:[
+    {t:"un sauna au fond du jardin", p:{de:2}, lg:"bain"},
+    {t:"un vélo prêté avec la carte des sentiers", tsv:"la carte des sentiers secrets du coin", p:{ac:2,na:1}},
+    {t:"la liste de ses trois restaurants préférés", p:{ga:2,vi:1}},
+    {t:"la visite de la cave, où il se passe des choses bizarres", p:{in:2,cu:1}}
+  ]},
+  {q:"Un habitant t'arrête : « Ah, vous devez absolument voir… » Il termine sa phrase par :", r:[
+    {t:"« …le banc au bord de l'eau. Rien d'autre. »", p:{de:2,na:1}},
+    {t:"« …le sommet, là-haut. Deux heures, à peu près. »", p:{ac:2,na:1}},
+    {t:"« …le marché, avant que les touristes arrivent. »", p:{vi:2,ga:1}},
+    {t:"« …l'église. Il y a une fresque très bizarre. »", p:{cu:2,in:1}}
+  ]},
+  {q:"Pique-nique improvisé. Toi, tu te charges :", r:[
+    {t:"de la nappe, des coussins et de l'ombre", p:{de:2}},
+    {t:"de rien : tu montes déjà vers le coin avec vue", p:{ac:2,na:1}},
+    {t:"de trois fromages, et du débat sur le meilleur", p:{ga:2}},
+    {t:"d'une salade de quelque chose que personne n'a jamais goûté", p:{in:2,ga:1}}
+  ]},
+  {q:"Une averse vous surprend. Vous vous abritez :", r:[
+    {t:"dans un hammam, puisque c'est possible", p:{de:2}, lg:"bain"},
+    {t:"nulle part : la pluie, ça rafraîchit les mollets", p:{ac:2,na:1}},
+    {t:"dans un salon de thé, et vous commandez de tout", p:{ga:2,vi:1}},
+    {t:"dans une chapelle, et tu lis toutes les plaques", p:{cu:2}}
+  ]},
+  {q:"L'activité du soir proposée par ton hôte :", q1:"L'activité de fin d'après-midi proposée par l'office de tourisme :", r:[
+    {t:"un bain chaud avec vue", p:{de:2}, lg:"bain"},
+    {t:"une balade pour écouter les oiseaux du coin", p:{na:2,ac:1}},
+    {t:"un apéritif chez le producteur d'à côté", p:{ga:2,vi:1}},
+    {t:"une visite contée par un conteur très, très convaincu", p:{in:2,cu:1}}
+  ]},
+  {q:"Il ne reste qu'une table libre dans le village. Elle est :", r:[
+    {t:"près de la cheminée, avec un chat dessus", p:{de:2}, lg:"cheminee"},
+    {t:"en terrasse, au milieu de l'agitation", p:{vi:2}},
+    {t:"chez un chef étoilé qui vient d'avoir une annulation", p:{ga:3}},
+    {t:"dans une ancienne gare, entre deux rails", p:{in:2,cu:1}}
+  ]},
+  {q:"La ville se réveille à peine. Tu es :", q1:"Le soleil baisse sur la place du village. Tu es :", r:[
+    {t:"assis·e sur un banc, à ne rien faire, très bien", p:{de:2}},
+    {t:"parti·e faire une dernière boucle à pied", p:{ac:2,na:1}},
+    {t:"au marché, à goûter tout ce qu'on te tend", p:{ga:2,vi:1}},
+    {t:"dans une brocante, un objet inexplicable dans les mains", p:{in:2,cu:1}}
+  ]},
+  {q:"Sur le quai, il reste dix minutes. Tu :", v0:{q:"Avant de remonter en selle, il reste dix minutes. Tu :"}, r:[
+    {t:"t'assois et fermes les yeux", p:{de:2}},
+    {t:"fais des étirements devant tout le monde", p:{ac:2}},
+    {t:"files acheter un dernier sandwich local", p:{ga:2}},
+    {t:"observes les gens et inventes leur vie", p:{in:2}}
+  ]},
+  {q:"De retour à Paris, ce qui te manque déjà :", r:[
+    {t:"le silence", p:{de:2,na:1}},
+    {t:"les côtes. Si, si.", p:{ac:2}},
+    {t:"le fromage. Évidemment, le fromage.", p:{ga:2}},
+    {t:"le guide qui croyait aux fantômes", p:{in:2,cu:1}}
+  ]},
+  {q:"Au bureau, ton fond d'écran a changé. C'est maintenant :", r:[
+    {t:"un hamac vide face à un lac", p:{de:2,na:1}},
+    {t:"toi, au sommet, en sueur et triomphant·e", p:{ac:2}},
+    {t:"une assiette, en gros plan", p:{ga:2}},
+    {t:"une gargouille qui fait une grimace", p:{in:2,cu:1}}
+  ]}
+];
+
 /* ---------- TEXTES « SANS VÉLO » ----------
    Quand on choisit « Sans vélo », ces textes remplacent ceux de la fiche. */
 const SANS_VELO = {

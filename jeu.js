@@ -55,7 +55,8 @@ const S = {
   verdict: null, med: null, final: null, relances: 0,
   depuisLien: false,               // verdict ouvert depuis un lien complet
   duels: null, bonusFait: false,
-  variantes: SCENES.map(() => 0)   // 0 = scène A, 1 = scène B, pour chaque moment du séjour
+  variantes: SCENES.map(() => 0),  // 0, 1 ou 2 : quelle série de scènes pour chaque moment du séjour
+  vues: SCENES.map(() => [])       // séries déjà jouées, pour varier quand on recommence
 };
 
 const $app = () => document.getElementById("app");
@@ -74,9 +75,21 @@ function listeNoms(noms = S.joueurs.map(p => p.nom)){
 }
 const pourQui = () => nb() === 2 ? "pour deux" : `pour ${nb()}`;
 
-/* ---------------- Scènes (variantes sans vélo) ---------------- */
+/* ---------------- Scènes (séries et variantes sans vélo) ---------------- */
+const SERIES = [SCENES, SCENES_B, SCENES_C];
+// Tire une série pour chaque moment, en évitant celles déjà jouées tant qu'il en reste
+function tirerVariantes(){
+  S.variantes = SCENES.map((_, i) => {
+    let libres = SERIES.map((_, k) => k).filter(k => !S.vues[i].includes(k));
+    if (!libres.length){ S.vues[i] = []; libres = SERIES.map((_, k) => k); }
+    const k = libres[Math.floor(Math.random() * libres.length)];
+    S.vues[i].push(k);
+    return k;
+  });
+}
 function scene(i){
-  const base = S.variantes[i] && SCENES_B[i] ? {quand: SCENES[i].quand, quand1: SCENES[i].quand1, ...SCENES_B[i]} : SCENES[i], unJour = S.cadre[2] === 1;
+  const serie = SERIES[S.variantes[i]] || SCENES, unJour = S.cadre[2] === 1;
+  const base = serie !== SCENES && serie[i] ? {quand: SCENES[i].quand, quand1: SCENES[i].quand1, ...serie[i]} : SCENES[i];
   const sc = S.cadre[0] === 0 && base.v0 ? {...base, ...base.v0} : base;
   if (S.cadre[0] === 1) return varier({...sc, r: sc.r.map(x => x.tv ? {...x, t: x.tv} : x)}, unJour);
   return varier(sc, unJour);
@@ -822,7 +835,7 @@ function majBouton(){
 function composter(){
   S.joueurs.forEach(p => p.nom = p.nom.trim());
   const f = document.querySelector(".billet"); f.classList.add("composte");
-  S.variantes = SCENES.map(() => Math.random() < 0.5 ? 0 : 1);   // un tirage par partie
+  tirerVariantes();   // un tirage par partie
   setTimeout(() => { S.joueur = 0; S.scene = 0; S.joueurs.forEach(p => { p.rep = []; p.bonus = []; }); aller("scene"); }, 750);
 }
 function repondre(k, btn){
@@ -854,7 +867,7 @@ function relancerQuandMeme(){ memoriserAffichees(); aller("calcul"); }
 function recommencerTest(){
   S.deja = []; S.garde = null; S.arbitre = null; S.relances = 0; S.verdict = null;
   S.joueurs.forEach(p => p.bonus = []); S.bonusFait = false; S.duels = null;
-  if (!S.invite) S.variantes = S.variantes.map(x => 1 - x);   // on recommence avec les autres scènes
+  if (!S.invite) tirerVariantes();   // on recommence avec des scènes pas encore jouées
   S.scene = 0;
   if (S.invite){ S.joueurs[1].rep = []; S.joueur = 1; }
   else { S.joueurs.forEach(p => p.rep = []); S.joueur = 0; }
