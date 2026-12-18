@@ -41,18 +41,20 @@ const RAYONS = { velo: ["80 km","150 km","250 km","Sans limite"] };
 const JOURS_TXT = ["", "Aller-retour dans la journée", "Un week-end", "Un long week-end", "Un très long week-end", "Presque des vacances"];
 
 /* ---------------- État ---------------- */
+function nouveauJoueur(nom = ""){ return {nom, rep: [], bonus: []}; }
+const MAX_JOUEURS = 4;
 const S = {
   ecran: "accueil",
   solo: false,          // false = même téléphone (parcours principal) ; true = chacun son lien
   invite: false,
   cadre: [null, null, 2, null, 0],   // [mode, rayon (km ou heures), jours (1-5), budget, couchette 0/1]
-  nomA: "", nomB: "",
-  repA: [], repB: [],
-  joueur: "A", scene: 0,
+  // 2 à 4 joueurs sur le même téléphone ; le mode lien reste à 2
+  joueurs: [nouveauJoueur(), nouveauJoueur()],
+  joueur: 0, scene: 0,
   deja: [], garde: null, arbitre: null,
   verdict: null, med: null, final: null, relances: 0,
   depuisLien: false,               // verdict ouvert depuis un lien complet
-  duels: null, bonusA: [], bonusB: [], bonusFait: false,
+  duels: null, bonusFait: false,
   variantes: SCENES.map(() => 0)   // 0 = scène A, 1 = scène B, pour chaque moment du séjour
 };
 
@@ -62,7 +64,15 @@ const typo = s => String(s).replace(/ ([:;!?»])/g, "\u202F$1").replace(/« /g, 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sansVelo = () => S.cadre[0] === 2;
 const couchette = () => S.cadre[0] !== 0 && S.cadre[4] === 1;
-const nomDe = j => j === "A" ? S.nomA : S.nomB;
+const nomDe = i => S.joueurs[i] ? S.joueurs[i].nom : "";
+const nb = () => S.joueurs.length;
+const tous = () => S.joueurs.map((_, i) => i);
+// « Florent », « Florent et Camille », « Florent, Camille et Hugo »
+function listeNoms(noms = S.joueurs.map(p => p.nom)){
+  const e = noms.map(esc);
+  return e.length < 2 ? e.join("") : e.slice(0, -1).join(", ") + " et " + e[e.length - 1];
+}
+const pourQui = () => nb() === 2 ? "pour deux" : `pour ${nb()}`;
 
 /* ---------------- Scènes (variantes sans vélo) ---------------- */
 function scene(i){
@@ -85,8 +95,8 @@ function varier(sc, unJour){
 function lien(complet){
   const p = new URLSearchParams();
   p.set("c", S.cadre.join(""));
-  p.set("a", S.nomA); p.set("ra", S.repA.join("")); p.set("v", S.variantes.join(""));
-  if (complet){ p.set("b", S.nomB); p.set("rb", S.repB.join("")); }
+  p.set("a", nomDe(0)); p.set("ra", S.joueurs[0].rep.join("")); p.set("v", S.variantes.join(""));
+  if (complet){ p.set("b", nomDe(1)); p.set("rb", S.joueurs[1].rep.join("")); }
   return location.origin + location.pathname + "#" + p.toString();
 }
 function lireLien(){
@@ -96,12 +106,12 @@ function lireLien(){
   if (!c || !ra || c.length < 4) return;
   S.cadre = c.padEnd(5, "0").split("").map(Number);
   if (!(S.cadre[2] >= 1 && S.cadre[2] <= 5)) S.cadre[2] = 2;
-  S.nomA = p.get("a") || "Joueur 1";
-  S.repA = ra.split("").map(Number);
+  S.joueurs = [nouveauJoueur(p.get("a") || "Joueur 1"), nouveauJoueur()];
+  S.joueurs[0].rep = ra.split("").map(Number);
   const v = p.get("v"); if (v) S.variantes = v.split("").map(Number);
   if (p.get("rb")){
-    S.nomB = p.get("b") || "Joueur 2";
-    S.repB = p.get("rb").split("").map(Number);
+    S.joueurs[1].nom = p.get("b") || "Joueur 2";
+    S.joueurs[1].rep = p.get("rb").split("").map(Number);
     S.depuisLien = true;
     S.ecran = "calcul";
   } else { S.invite = true; S.solo = true; S.ecran = "invite"; }
@@ -118,10 +128,19 @@ function profil(rep){
   return v;
 }
 // Profil d'un joueur : ses 12 réponses + la manche bonus
-function profilDe(j){
-  const v = profil(j === "A" ? S.repA : S.repB);
-  (j === "A" ? S.bonusA : S.bonusB).forEach(ax => v[ax] += 3);
+function profilDe(i){
+  const p = S.joueurs[i], v = profil(p.rep);
+  p.bonus.forEach(ax => v[ax] += 3);
   return v;
+}
+// Les deux joueurs les plus éloignés l'un de l'autre (pour les désaccords et le duel du fromage)
+function pairePlusOpposee(){
+  let best = [0, 1], min = Infinity;
+  for (let i = 0; i < nb(); i++) for (let k = i + 1; k < nb(); k++){
+    const c = dot(norm(profilDe(i)), norm(profilDe(k)));
+    if (c < min){ min = c; best = [i, k]; }
+  }
+  return best;
 }
 function norm(v){
   const s = Math.sqrt(AXES.reduce((t,a) => t + (v[a]||0)**2, 0)) || 1;
@@ -133,7 +152,7 @@ function hasard(txt){ let h = 2166136261; for (const c of txt){ h ^= c.charCodeA
 
 function indicesLogement(){
   const n = {};
-  [S.repA, S.repB].forEach(rep => rep.forEach((ri,si) => {
+  S.joueurs.forEach(p => p.rep.forEach((ri,si) => {
     const r = SCENES[si] && scene(si).r[ri];
     if (r && r.lg) n[r.lg] = (n[r.lg]||0) + 1;
   }));
@@ -151,9 +170,16 @@ function budgetDe(d){
   const train = S.cadre[0] === 0 ? 0 : 0.4;
   // train de nuit : la première nuit se passe en couchette (≈ 15 % du budget de base au lieu d'une nuit sur place)
   const f = d.tr === "NUIT" ? train + 0.15 + 0.6 * Math.max(nuits - 1, 0) : train + (nuits ? 0.6 * nuits : 0.2);
-  return [d.b[0]*f, d.b[1]*f];
+  const groupe = nb() / 2;   // les budgets des fiches sont calculés pour deux
+  return [d.b[0]*f*groupe, d.b[1]*f*groupe];
 }
-function dansBudget(d, marge = 1){ return budgetDe(d)[0] <= BUD[S.cadre[3]] * marge; }
+// Les fourchettes de budget suivent la taille du groupe
+const plafond = k => BUD[k] * nb() / 2;
+const eur = n => Math.round(n).toLocaleString("fr-FR") + " €";
+function budgets(){
+  return [`Moins de ${eur(plafond(0))}`, `${eur(plafond(0)).replace(" €","")} à ${eur(plafond(1))}`, `${eur(plafond(1)).replace(" €","")} à ${eur(plafond(2))}`, "On ne compte pas"];
+}
+function dansBudget(d, marge = 1){ return budgetDe(d)[0] <= plafond(S.cadre[3]) * marge; }
 function dansCadre(d){
   const jours = S.cadre[2];
   if (d.tr === "NUIT") return couchette() && jours >= 2;
@@ -176,19 +202,24 @@ function fiche(d){ return d && sansVelo() && SANS_VELO[d.id] ? {...d, ...SANS_VE
 /* ---------------- Croisement ---------------- */
 function calculerVerdict(){
   const accent = v => { const o = {}; AXES.forEach(a => o[a] = v[a]*v[a]); return norm(o); };
-  let pA = accent(profilDe("A")), pB = accent(profilDe("B"));
+  let ps = tous().map(i => accent(profilDe(i)));
   if (S.garde){
     const g = norm(S.garde.p);
     const mix = p => { const o = {}; AXES.forEach(a => o[a] = p[a] + 0.35*g[a]); return norm(o); };
-    pA = mix(pA); pB = mix(pB);
+    ps = ps.map(mix);
   }
-  const graine = S.repA.join("") + S.repB.join("") + S.cadre.join("") + (S.arbitre || "");
+  const graine = S.joueurs.map(p => p.rep.join("")).join("") + S.cadre.join("") + (S.arbitre ?? "");
   const deja = new Set(S.deja);
   const notes = DESTINATIONS.filter(d => !deja.has(d.id)).map(d => {
-    const nd = norm(d.p), sA = dot(pA, nd), sB = dot(pB, nd);
+    // Personne ne doit s'ennuyer : le joueur le moins comblé pèse lourd (min), le groupe compte aussi (moyenne)
+    const sc = ps.map(p => dot(p, norm(d.p)));
+    const min = Math.min(...sc), moy = sc.reduce((t,x) => t + x, 0) / sc.length;
     let s;
-    if (S.arbitre){ const [w, l] = S.arbitre === "A" ? [sA, sB] : [sB, sA]; s = 0.45*Math.min(sA,sB) + 0.55*(0.75*w + 0.25*l); }
-    else s = 0.6*Math.min(sA,sB) + 0.4*(sA+sB)/2;
+    if (S.arbitre != null){
+      const autres = sc.filter((_, i) => i !== S.arbitre), moyAutres = autres.reduce((t,x) => t + x, 0) / autres.length;
+      s = 0.45*min + 0.55*(0.75*sc[S.arbitre] + 0.25*moyAutres);
+    }
+    else s = 0.6*min + 0.4*moy;
     if (!sansVelo() && d.vv) s += S.cadre[0] === 0 ? 0.05 : 0.03;
     if (d.pr) s -= 0.1;
     if (couchette() && d.tr === "NUIT") s += 0.08;   // couchette cochée exprès : les trains de nuit remontent
@@ -201,7 +232,7 @@ function calculerVerdict(){
   const match  = prendre(d => dansCadre(d) && dansBudget(d)) || prendre(d => dansCadre(d)) || prendre(() => true);
   const pepite = prendre(d => d.c && dansCadre(d) && dansBudget(d, 1.25)) || prendre(d => d.c && dansCadreLarge(d)) || prendre(d => dansCadre(d));
   // Le gros coup : on privilégie ce qui est nettement plus loin ou plus cher que le cadre
-  const capT = S.cadre[0] === 0 ? 120 : HEURES[S.cadre[1]], capB = BUD[S.cadre[3]] > 99999 ? 1200 : BUD[S.cadre[3]];
+  const capT = S.cadre[0] === 0 ? 120 : HEURES[S.cadre[1]], capB = BUD[S.cadre[3]] > 99999 ? 600 * nb() : plafond(S.cadre[3]);
   const ampleur = d => (d.tr === "NUIT" ? 0.6 : Math.min(Math.max((d.t - capT)/150, 0), 1)) + Math.min(Math.max((budgetDe(d)[0] - capB)/capB, 0), 1) + (d.tr === "INTL" || d.tr === "NUIT" ? 0.3 : 0);
   const grosNotes = notes.filter(n => !pris.has(n.d.id) && dansCadreLarge(n.d) && (!dansCadre(n.d) || !dansBudget(n.d)))
     .map(n => ({d:n.d, s:n.s + 0.18*ampleur(n.d)})).sort((x,y) => y.s - x.s);
@@ -210,22 +241,29 @@ function calculerVerdict(){
 }
 
 function desaccords(){
-  const a = parts(profilDe("A")), b = parts(profilDe("B"));
+  const [i, k] = pairePlusOpposee();
+  const a = parts(profilDe(i)), b = parts(profilDe(k));
   const diff = AXES.map(x => ({x, v: a[x]-b[x]}));
   const plusA = [...diff].sort((p,q) => q.v-p.v), plusB = [...diff].sort((p,q) => p.v-q.v);
   const lignes = [];
-  for (let i = 0; i < 2; i++)
-    if (plusA[i].v > 0.06 && -plusB[i].v > 0.06)
-      lignes.push(`<b>${esc(S.nomA)}</b> veut ${AXE_ENVIE[plusA[i].x]}, <b>${esc(S.nomB)}</b> veut ${AXE_ENVIE[plusB[i].x]}.`);
-  const compat = Math.round(100 * dot(norm(profilDe("A")), norm(profilDe("B"))));
-  return {lignes, compat};
+  for (let n = 0; n < 2; n++)
+    if (plusA[n].v > 0.06 && -plusB[n].v > 0.06)
+      lignes.push(`<b>${esc(nomDe(i))}</b> veut ${AXE_ENVIE[plusA[n].x]}, <b>${esc(nomDe(k))}</b> veut ${AXE_ENVIE[plusB[n].x]}.`);
+  // Compatibilité : moyenne de toutes les paires ; à 3 ou 4, on désigne aussi le meilleur et le pire duo
+  const paires = [];
+  for (let x = 0; x < nb(); x++) for (let y = x + 1; y < nb(); y++)
+    paires.push({x, y, c: Math.round(100 * dot(norm(profilDe(x)), norm(profilDe(y))))});
+  const compat = Math.round(paires.reduce((t,p) => t + p.c, 0) / paires.length);
+  paires.sort((p,q) => q.c - p.c);
+  const meilleur = paires[0], pire = paires[paires.length - 1];
+  return {lignes, compat, meilleur, pire, paire: [i, k]};
 }
 
 /* ---------------- Carnet (localStorage) ---------------- */
 const CLE = "ouonpart.carnet.v1";
 function lireCarnet(){ try { return JSON.parse(localStorage.getItem(CLE)) || []; } catch(e){ return []; } }
 function ecrireCarnet(c){ try { localStorage.setItem(CLE, JSON.stringify(c)); } catch(e){} }
-const duo = () => `${S.nomA} & ${S.nomB}`;
+const duo = () => S.joueurs.map(p => p.nom).join(" & ");
 function noterCarnet(v){
   const c = lireCarnet(), date = new Date().toLocaleDateString("fr-FR");
   [["match","Le match"],["pepite","La pépite"],["gros","Le gros coup"]].forEach(([k,role]) => {
@@ -273,13 +311,13 @@ const ECRANS = {
           <p class="hero-mini">Guichet des départs improbables</p>
           <h1>Où qu'on va&#8239;?</h1>
           <p class="hero-trajet"><span>Paris</span><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M0 6h52m-6-5 6 5-6 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>On verra bien</span></p>
-          ${tampon("Valable pour deux")}
+          ${tampon("Valable de 2 à 4")}
         </div>
       </div>
-      <p class="chapo">Un billet à remplir, douze questions absurdes chacun, et un tableau des départs qui tranche pour vous.</p>
+      <p class="chapo">Un billet à remplir, douze questions absurdes chacun, et un tableau des départs qui tranche pour vous. De deux à quatre voyageurs.</p>
       <div class="actions">
-        <button class="btn btn-go" onclick="demarrer(false)">On joue à deux sur ce téléphone</button>
-        <button class="btn btn-ligne" onclick="demarrer(true)">Chacun son téléphone, par lien</button>
+        <button class="btn btn-go" onclick="demarrer(false)">On joue ensemble sur ce téléphone</button>
+        <button class="btn btn-ligne" onclick="demarrer(true)">À deux, chacun son téléphone, par lien</button>
         ${n ? `<button class="btn btn-nu" onclick="aller('carnet')">Ouvrir le carnet (${n} idée${n>1?"s":""})</button>` : ""}
       </div>
     </section>`;
@@ -300,9 +338,12 @@ const ECRANS = {
       <fieldset class="zone">
         <legend>Voyageurs</legend>
         <div class="noms">
-          <input id="nA" maxlength="20" placeholder="${S.solo ? "Ton prénom" : "Voyageur 1"}" value="${esc(S.nomA)}" oninput="S.nomA=this.value; majBouton()" autocomplete="off" data-focus>
-          ${S.solo ? "" : `<input id="nB" maxlength="20" placeholder="Voyageur 2" value="${esc(S.nomB)}" oninput="S.nomB=this.value; majBouton()" autocomplete="off">`}
+          ${(S.solo ? [0] : tous()).map(i => `<div class="nom">
+            <input id="n${i}" maxlength="20" placeholder="${S.solo ? "Ton prénom" : "Voyageur " + (i + 1)}" value="${esc(nomDe(i))}" oninput="S.joueurs[${i}].nom=this.value; majBouton()" autocomplete="off" ${i === 0 ? "data-focus" : ""}>
+            ${i >= 2 ? `<button type="button" class="retirer" onclick="retirerJoueur(${i})" aria-label="Retirer ${esc(nomDe(i)) || "ce voyageur"}">×</button>` : ""}
+          </div>`).join("")}
         </div>
+        ${!S.solo && nb() < MAX_JOUEURS ? `<button type="button" class="ajouter" onclick="ajouterJoueur()">+ Ajouter un voyageur</button>` : ""}
       </fieldset>
       <fieldset class="zone"><legend>Le vélo</legend><div class="puces">${chips(0, MODES)}</div></fieldset>
       <fieldset class="zone"><legend>Nombre de jours</legend>
@@ -318,7 +359,7 @@ const ECRANS = {
              </button>`}
         ${alerte ? `<p class="alerte">${alerte}</p>` : ""}
       </fieldset>
-      <fieldset class="zone"><legend>Budget pour deux, tout compris</legend><div class="puces">${chips(3, BUDGETS)}</div></fieldset>
+      <fieldset class="zone"><legend>Budget ${pourQui()}, tout compris</legend><div class="puces">${chips(3, budgets())}</div></fieldset>
       <div class="billet-pied">
         <button class="btn btn-go" id="compo" type="submit" ${manque() ? "disabled" : ""}>Composter le billet</button>
         <p class="aide" id="manque">${manque() || "Billet complet. Le composteur trépigne."}</p>
@@ -342,16 +383,17 @@ const ECRANS = {
     <div class="reponses">
       ${ordre.map((k,i) => `<button class="sticker s${i}" onclick="repondre(${k}, this)">${typo(sc.r[k].t)}</button>`).join("")}
     </div>
-    ${si>0 ? `<button class="retour" onclick="S.scene--; (S.joueur==='A'?S.repA:S.repB).pop(); rendre()">Revenir à la question précédente</button>` : ""}`;
+    ${si>0 ? `<button class="retour" onclick="S.scene--; S.joueurs[S.joueur].rep.pop(); rendre()">Revenir à la question précédente</button>` : ""}`;
   },
 
   passe(){
+    const suivant = S.joueur + 1, avant = listeNoms(S.joueurs.slice(0, suivant).map(p => p.nom));
     return `
     <section class="plein">
-      <p class="etape">Changement de suspect</p>
-      <h1 class="geant">Passe le téléphone à ${esc(S.nomB)}.</h1>
-      <p class="chapo">${esc(S.nomA)}, regarde ailleurs. Un pigeon peut-être.</p>
-      <button class="btn btn-go" onclick="S.joueur='B'; S.scene=0; aller('scene')">Je suis ${esc(S.nomB)}, je commence</button>
+      <p class="etape">Changement de suspect ${nb() > 2 ? `(${suivant + 1} sur ${nb()})` : ""}</p>
+      <h1 class="geant">Passe le téléphone à ${esc(nomDe(suivant))}.</h1>
+      <p class="chapo">${avant}, ${suivant === 1 ? "regarde" : "regardez"} ailleurs. Un pigeon, peut-être.</p>
+      <button class="btn btn-go" onclick="S.joueur=${suivant}; S.scene=0; aller('scene')">Je suis ${esc(nomDe(suivant))}, je commence</button>
     </section>`;
   },
 
@@ -375,13 +417,13 @@ const ECRANS = {
     <section class="accueil">
       <div class="affiche"><div class="ticket-hero petit">
         <span class="trou t1"></span><span class="trou t2"></span>
-        <p class="hero-mini">Invitation de ${esc(S.nomA)}</p>
+        <p class="hero-mini">Invitation de ${esc(nomDe(0))}</p>
         <h1>On y va&#8239;?</h1>
         <ul class="recap">
           <li>${MODES[S.cadre[0]]}</li>
           <li>${S.cadre[0] === 0 ? r[S.cadre[1]] + " à vélo" : fmtH(HEURES[S.cadre[1]]) + " de train"} maximum${couchette() ? ", train couchette accepté" : ""}</li>
           <li>${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</li>
-          <li>${BUDGETS[S.cadre[3]]}</li>
+          <li>${budgets()[S.cadre[3]]}</li>
         </ul>
       </div></div>
       <form class="actions" onsubmit="event.preventDefault(); validerInvite()">
@@ -401,9 +443,9 @@ const ECRANS = {
 
   verdict(){
     const v = S.verdict, dz = desaccords();
-    const pa = parts(profilDe("A")), pb = parts(profilDe("B"));
+    const pp = tous().map(i => parts(profilDe(i)));
     const ind = indicesLogement();
-    const detente = (pa.de + pb.de)/2 >= 0.24;
+    const detente = pp.reduce((t,p) => t + p.de, 0) / pp.length >= 0.24;
     const lignes = [["match","Le match"],["pepite","La pépite"],["gros","Le gros coup"]].filter(([k]) => v[k]);
     const heure = (i) => { const h = 7 + Math.floor(hasard(v[lignes[i][0]].id + S.cadre.join(""))*12); return `${String(h).padStart(2,"0")}:${["04","17","26","42","58"][i+1]}`; };
     const tableau = `
@@ -427,7 +469,7 @@ const ECRANS = {
             <dl>
               <div><dt>Train</dt><dd>${esc(d.g)}, arrivée ${esc(d.a)}, ${fmtTemps(d)}</dd></div>
               ${sansVelo() ? "" : `<div><dt>Vélo</dt><dd>${d.km ? `≈ ${d.km} km depuis Paris. ` : ""}${regleVelo(d)}.${d.vv ? " Terrain vélo agréable." : ""}</dd></div>`}
-              <div><dt>Budget</dt><dd>${fmtBudget(d)} pour deux, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</dd></div>
+              <div><dt>Budget</dt><dd>${fmtBudget(d)} ${pourQui()}, ${S.cadre[2]} jour${S.cadre[2]>1?"s":""}</dd></div>
               ${detente ? "" : `<div><dt>Dormir</dt><dd>${esc(lg)}</dd></div>`}
             </dl>
             <div class="carte-actions">
@@ -457,17 +499,20 @@ const ECRANS = {
     };
     return `
     <p class="etape">Manche 3 sur 3 : le verdict</p>
-    <h2 class="titre-verdict">${esc(S.nomA)} et ${esc(S.nomB)}, voici vos départs</h2>
+    <h2 class="titre-verdict">${listeNoms()}, voici vos départs</h2>
     ${tableau}
     ${S.bonusFait ? `<p class="note">Verdict affiné par la manche bonus.</p>` : ""}
-    ${S.arbitre ? `<p class="note">Verdict revu en faveur de ${esc(nomDe(S.arbitre))}, vainqueur de la médiation.</p>` : ""}
+    ${S.arbitre != null ? `<p class="note">Verdict revu en faveur de ${esc(nomDe(S.arbitre))}, vainqueur de la médiation.</p>` : ""}
     ${S.garde ? `<p class="note">Relance dans l'esprit de « ${esc(S.garde.n)} ».</p>` : ""}
     <section class="duo">
-      <p class="compat">Compatibilité week-end <b>${dz.compat} %</b></p>
-      <div class="profils">${barres(pa, S.nomA)}${barres(pb, S.nomB)}</div>
+      <p class="compat">Compatibilité ${nb() > 2 ? "du groupe" : "week-end"} <b>${dz.compat} %</b></p>
+      ${nb() > 2 ? `<div class="duos">
+        <p><b>Duo de rêve :</b> ${esc(nomDe(dz.meilleur.x))} et ${esc(nomDe(dz.meilleur.y))} (${dz.meilleur.c} %). Ils pourraient partir sans vous.</p>
+        <p><b>Duo à surveiller :</b> ${esc(nomDe(dz.pire.x))} et ${esc(nomDe(dz.pire.y))} (${dz.pire.c} %). Ne les mettez pas dans la même chambre.</p>
+      </div>` : ""}
+      <div class="profils">${pp.map((p, i) => barres(p, nomDe(i))).join("")}</div>
       <div class="convaincre">
-        <p><b>Qu'est-ce qui pourrait convaincre ${esc(S.nomA)}&#8239;?</b> ${typo(convaincre(pa))}</p>
-        <p><b>Qu'est-ce qui pourrait convaincre ${esc(S.nomB)}&#8239;?</b> ${typo(convaincre(pb))}</p>
+        ${pp.map((p, i) => `<p><b>${nb() > 2 ? `Pour convaincre ${esc(nomDe(i))}&#8239;:` : `Qu'est-ce qui pourrait convaincre ${esc(nomDe(i))}&#8239;?`}</b> ${typo(convaincre(p))}</p>`).join("")}
       </div>
       ${dz.lignes.length ? `<div class="desaccords">${dz.lignes.map(l => `<p>${l}</p>`).join("")}
         <button class="btn btn-go btn-petit" onclick="ouvrirMediation()">Régler ça par une médiation</button>
@@ -477,7 +522,7 @@ const ECRANS = {
     ${lignes.map(carte).join("")}
     <div class="actions fin">
       <button class="btn btn-ligne" onclick="relancer()">Aucun ne nous tente, on relance</button>
-      <button class="btn btn-ligne" onclick="partagerLien(true)">${S.invite ? `Renvoyer le verdict à ${esc(S.nomA)}` : "Partager ce verdict"}</button>
+      ${nb() === 2 ? `<button class="btn btn-ligne" onclick="partagerLien(true)">${S.invite ? `Renvoyer le verdict à ${esc(nomDe(0))}` : "Partager ce verdict"}</button>` : ""}
       <button class="btn btn-nu" onclick="aller('carnet')">Ouvrir le carnet</button>
       <button class="btn btn-nu" onclick="location.hash=''; location.reload()">Nouvelle partie</button>
     </div>
@@ -491,18 +536,18 @@ const ECRANS = {
     <div class="confettis" aria-hidden="true">${confettis}</div>
     <section class="final">
       <p class="etape">C'est décidé</p>
-      <h1 class="geant">${esc(S.nomA)} et ${esc(S.nomB)}, cap sur ${esc(OT_PROPRE(d.n))}&#8239;!</h1>
+      <h1 class="geant">${listeNoms()}, cap sur ${esc(OT_PROPRE(d.n))}&#8239;!</h1>
       <div class="billet billet-final">
         <div class="billet-tete">
           <span class="trou t1"></span><span class="trou t2"></span>
           <h2>Billet définitif</h2>
-          <p>${esc(S.nomA)} & ${esc(S.nomB)}</p>
+          <p>${S.joueurs.map(p => esc(p.nom)).join(" & ")}</p>
         </div>
         <dl class="zone">
           <div><dt>Destination</dt><dd>${esc(d.n)}</dd></div>
           <div><dt>Départ</dt><dd>${esc(d.g)}</dd></div>
           <div><dt>Arrivée</dt><dd>${esc(d.a)}, ${fmtTemps(d)}</dd></div>
-          <div><dt>Séjour</dt><dd>${S.cadre[2]} jour${S.cadre[2]>1?"s":""}, ${fmtBudget(d)} pour deux</dd></div>
+          <div><dt>Séjour</dt><dd>${S.cadre[2]} jour${S.cadre[2]>1?"s":""}, ${fmtBudget(d)} ${pourQui()}</dd></div>
           <div><dt>Dormir</dt><dd>${esc(lg)}</dd></div>
         </dl>
         <span class="tampon tampon-final">Bon pour départ</span>
@@ -537,7 +582,7 @@ const ECRANS = {
   },
 
   bonus(){
-    const d = S.duels[S.scene], ordre = (S.scene + (S.joueur === "B" ? 1 : 0)) % 2 ? [1,0] : [0,1];
+    const d = S.duels[S.scene], ordre = (S.scene + S.joueur) % 2 ? [1,0] : [0,1];
     return `
     <p class="etape">Manche bonus : le départage</p>
     <div class="interro-tete">
@@ -555,9 +600,9 @@ const ECRANS = {
     return `
     <section class="plein">
       <p class="etape">Manche bonus : changement de suspect</p>
-      <h1 class="geant">Passe le téléphone à ${esc(S.nomB)}.</h1>
-      <p class="chapo">${esc(S.nomA)}, pas de signes, pas de toussotements codés.</p>
-      <button class="btn btn-go" onclick="aller('bonus')">Je suis ${esc(S.nomB)}, au duel</button>
+      <h1 class="geant">Passe le téléphone à ${esc(nomDe(S.joueur))}.</h1>
+      <p class="chapo">Les autres : pas de signes, pas de toussotements codés.</p>
+      <button class="btn btn-go" onclick="aller('bonus')">Je suis ${esc(nomDe(S.joueur))}, au duel</button>
     </section>`;
   },
 
@@ -579,24 +624,24 @@ const ECRANS = {
     <div class="jeux">
       <button class="jeu" onclick="duelPrep()">
         <b>Le duel du fromage</b>
-        <span>Téléphone posé entre vous deux. Le premier qui tape quand il lit FROMAGE gagne. Attention aux faux fromages.</span>
+        <span>${nb() > 2 ? `Pour ${esc(nomDe(pairePlusOpposee()[0]))} et ${esc(nomDe(pairePlusOpposee()[1]))}, les plus opposés du groupe. ` : ""}Téléphone posé entre vous deux. Le premier qui tape quand il lit FROMAGE gagne. Attention aux faux fromages.</span>
       </button>
       <button class="jeu" onclick="chifoumiDebut()">
         <b>Peignoir, Mollet, Fourchette</b>
-        <span>Le chifoumi des vacances, en secret puis en face à face. Le peignoir endort le mollet, le mollet brûle la fourchette, la fourchette sort le peignoir du bain.</span>
+        <span>Le chifoumi des vacances${nb() > 2 ? `, à ${nb()}` : ""}, en secret puis en face à face. Le peignoir endort le mollet, le mollet brûle la fourchette, la fourchette sort le peignoir du bain.</span>
       </button>
     </div>
     <button class="retour" onclick="aller('verdict')">Revenir au verdict</button>`;
   },
 
   duel(){
-    const m = S.med;
-    const moitie = (j, haut) => `<button class="moitie ${haut?"haut":""} ${m.gagnant===j?"gagne":""} ${m.perdant===j?"perd":""}" onpointerdown="duelTape('${j}')">
+    const m = S.med, [a, b] = m.paire;
+    const moitie = (j, haut) => `<button class="moitie ${haut?"haut":""} ${m.gagnant===j?"gagne":""} ${m.perdant===j?"perd":""}" onpointerdown="duelTape(${j})">
       <span class="moitie-nom">${esc(nomDe(j))}</span><span class="moitie-txt">${m.messages[j] || "Pouce prêt"}</span></button>`;
     return `<section class="duel">
-      ${moitie("B", true)}
+      ${moitie(b, true)}
       <div class="arbitre"><span id="mot">${m.mot}</span></div>
-      ${moitie("A", false)}
+      ${moitie(a, false)}
     </section>
     ${m.fini ? `<div class="duel-fin"><button class="btn btn-go" onclick="appliquerMediation()">Appliquer : ${esc(nomDe(m.gagnant))} l'emporte</button>
       <button class="btn btn-nu" onclick="duelPrep()">Revanche</button></div>` : ""}`;
@@ -604,31 +649,44 @@ const ECRANS = {
 
   chifoumi(){
     const m = S.med;
-    if (m.etape === "A" || m.etape === "B"){
-      const j = m.etape;
+    if (m.etape === "choix"){
+      const qui = m.participants[m.tour];
       return `<section class="plein">
-        <p class="etape">Chifoumi des vacances</p>
-        <h1 class="geant">${esc(nomDe(j))}, choisis en secret.</h1>
+        <p class="etape">Chifoumi des vacances${m.manche > 1 ? `, manche ${m.manche}` : ""}</p>
+        <h1 class="geant">${esc(nomDe(qui))}, choisis en secret.</h1>
         <div class="armes">${CHIFOUMI.map((c,k) => `<button class="arme" onclick="chifoumiChoix(${k})"><b>${c.n}</b><span>${c.d}</span></button>`).join("")}</div>
       </section>`;
     }
-    if (m.etape === "passe") return `<section class="plein">
+    if (m.etape === "passe"){
+      const qui = m.participants[m.tour];
+      return `<section class="plein">
         <p class="etape">Chifoumi des vacances</p>
-        <h1 class="geant">Passe le téléphone à ${esc(S.nomB)}.</h1>
-        <button class="btn btn-go" onclick="S.med.etape='B'; rendre()">Je suis ${esc(S.nomB)}</button></section>`;
-    const [a, b] = [CHIFOUMI[m.a], CHIFOUMI[m.b]];
-    const gagnant = m.a === m.b ? null : (CHIFOUMI[m.a].bat === m.b ? "A" : "B");
-    const phrase = !gagnant ? "Égalité. Le destin exige une revanche."
-      : `${esc(nomDe(gagnant))} gagne : ${(gagnant==="A"?a:b).v}.`;
-    m.gagnant = gagnant;
+        <h1 class="geant">Passe le téléphone à ${esc(nomDe(qui))}.</h1>
+        <button class="btn btn-go" onclick="S.med.etape='choix'; rendre()">Je suis ${esc(nomDe(qui))}</button></section>`;
+    }
+    // Résolution : une seule arme jouée, ou les trois → égalité ; sinon l'arme gagnante l'emporte
+    const r = m.resultat;
+    const faceAFace = m.participants.map(i => `<div><span>${esc(nomDe(i))}</span><b>${CHIFOUMI[m.choix[i]].n}</b></div>`).join("");
+    let phrase, actions;
+    if (r.egalite){
+      phrase = m.participants.length > 2 && new Set(m.participants.map(i => m.choix[i])).size === 3
+        ? "Peignoir, mollet et fourchette : tout le monde se neutralise. On recommence."
+        : "Égalité. Le destin exige une revanche.";
+      actions = `<button class="btn btn-go" onclick="chifoumiManche(S.med.participants)">Revanche</button>`;
+    } else if (r.gagnants.length > 1){
+      phrase = `${listeNoms(r.gagnants.map(nomDe))} gagnent avec ${CHIFOUMI[r.arme].n.toLowerCase()}. Finale entre eux.`;
+      actions = `<button class="btn btn-go" onclick="chifoumiManche(S.med.resultat.gagnants)">Jouer la finale</button>`;
+    } else {
+      m.gagnant = r.gagnants[0];
+      phrase = `${esc(nomDe(m.gagnant))} gagne : ${CHIFOUMI[r.arme].v}.`;
+      actions = `<button class="btn btn-go" onclick="appliquerMediation()">Appliquer : ${esc(nomDe(m.gagnant))} l'emporte</button>
+        <button class="btn btn-nu" onclick="chifoumiDebut()">Revanche</button>`;
+    }
     return `<section class="plein">
       <p class="etape">Chifoumi des vacances</p>
-      <div class="face"><div><span>${esc(S.nomA)}</span><b>${a.n}</b></div><i>contre</i><div><span>${esc(S.nomB)}</span><b>${b.n}</b></div></div>
+      <div class="face face-${m.participants.length}">${faceAFace}</div>
       <h1 class="geant">${phrase}</h1>
-      <div class="actions">
-        ${gagnant ? `<button class="btn btn-go" onclick="appliquerMediation()">Appliquer : ${esc(nomDe(gagnant))} l'emporte</button>` : ""}
-        <button class="btn ${gagnant ? "btn-nu" : "btn-go"}" onclick="chifoumiDebut()">Revanche</button>
-      </div></section>`;
+      <div class="actions">${actions}</div></section>`;
   },
 
   carnet(){
@@ -680,29 +738,30 @@ const APRES = {
 /* ---------------- Manche bonus : le départage ---------------- */
 const bonusPossible = () => !S.solo && !S.invite && !S.depuisLien && !S.bonusFait;
 function construireDuels(){
-  const a = parts(profilDe("A")), b = parts(profilDe("B"));
+  const [ia, ib] = pairePlusOpposee();
+  const a = parts(profilDe(ia)), b = parts(profilDe(ib));
   const diff = AXES.map(x => ({x, v: a[x] - b[x]}));
   const plusA = [...diff].sort((p,q) => q.v - p.v), plusB = [...diff].sort((p,q) => p.v - q.v);
   const paires = [], cle = (x,y) => [x,y].sort().join("-"), vues = new Set();
   const ajouter = (x, y) => { if (x !== y && !vues.has(cle(x,y)) && paires.length < 4){ vues.add(cle(x,y)); paires.push([x,y]); } };
   for (let i = 0; i < 3; i++) ajouter(plusA[i].x, plusB[i].x);                 // les désaccords
   const top = (p) => AXES.map(x => [x, p[x]]).sort((u,v) => v[1]-u[1]).map(z => z[0]);
-  const tA = top(a), tB = top(b), couple = top(AXES.reduce((o,x) => (o[x] = a[x] + b[x], o), {}));
-  ajouter(tA[0], tA[1]); ajouter(tB[0], tB[1]);                                 // les profils hésitants
+  // les profils hésitants (chaque joueur), puis les envies du groupe
+  tous().forEach(i => { const t = top(parts(profilDe(i))); ajouter(t[0], t[1]); });
+  const couple = top(AXES.reduce((o,x) => (o[x] = tous().reduce((t,i) => t + parts(profilDe(i))[x], 0), o), {}));
   ajouter(couple[0], couple[1]); ajouter(couple[0], couple[2]); ajouter(couple[1], couple[2]);
   return paires.map(([x,y], i) => ({q: DUEL_QUESTIONS[i], o: [x, y].map((ax, k) => ({ax, t: DUEL_OPTIONS[ax][(i + k*2) % 4]}))}));
 }
 function lancerBonus(){
-  S.duels = construireDuels(); S.bonusA = []; S.bonusB = []; S.joueur = "A"; S.scene = 0;
+  S.duels = construireDuels(); S.joueurs.forEach(p => p.bonus = []); S.joueur = 0; S.scene = 0;
   aller("bonus");
 }
 function repondreBonus(ax, btn){
   btn.classList.add("choisi");
   setTimeout(() => {
-    const liste = S.joueur === "A" ? S.bonusA : S.bonusB;
-    liste[S.scene] = ax;
+    S.joueurs[S.joueur].bonus[S.scene] = ax;
     if (S.scene < S.duels.length - 1){ S.scene++; rendre(); return; }
-    if (S.joueur === "A"){ S.joueur = "B"; S.scene = 0; aller("passeBonus"); return; }
+    if (S.joueur < nb() - 1){ S.joueur++; S.scene = 0; aller("passeBonus"); return; }
     S.bonusFait = true; S.relances = 0; memoriserAffichees(); aller("calcul");
   }, 180);
 }
@@ -718,7 +777,9 @@ function pas(nom, valeur, unite, minOk, maxOk, moins, plus){
 // Le premier élément manquant, dit avec le ton du jeu
 function manque(){
   const c = S.cadre;
-  if (!S.nomA.trim() || (!S.solo && !S.nomB.trim())) return S.solo ? "Le contrôleur demande ton prénom. Il insiste." : "Le contrôleur demande vos deux prénoms. Il insiste.";
+  const presents = S.solo ? [0] : tous();
+  if (presents.some(i => !nomDe(i).trim())) return S.solo ? "Le contrôleur demande ton prénom. Il insiste."
+    : nb() === 2 ? "Le contrôleur demande vos deux prénoms. Il insiste." : `Le contrôleur compte ${nb()} voyageurs et pas autant de prénoms. Il recompte.`;
   if (c[0] == null) return "Et le vélo ? Il attend dans l'entrée, il veut savoir s'il vient.";
   if (c[1] == null) return "Combien de kilomètres avant que les mollets déposent un préavis de grève ?";
   if (c[3] == null) return "Le budget, même au doigt mouillé. Personne ne juge, à part le pigeon.";
@@ -736,7 +797,13 @@ function alerteDistance(){
 }
 
 /* ---------------- Actions ---------------- */
-function demarrer(solo){ S.solo = solo; S.invite = false; aller("billet"); }
+function demarrer(solo){
+  S.solo = solo; S.invite = false;
+  if (solo && nb() > 2) S.joueurs = S.joueurs.slice(0, 2);   // le mode lien reste à deux
+  aller("billet");
+}
+function ajouterJoueur(){ if (nb() < MAX_JOUEURS){ S.joueurs.push(nouveauJoueur()); rendre(); const el = document.getElementById("n" + (nb() - 1)); if (el) el.focus(); } }
+function retirerJoueur(i){ if (i >= 2){ S.joueurs.splice(i, 1); rendre(); } }
 function regler(i, k){
   const avant = S.cadre[0];
   S.cadre[i] = k;
@@ -753,22 +820,24 @@ function majBouton(){
   document.getElementById("manque").textContent = m || "Billet complet. Le composteur trépigne.";
 }
 function composter(){
-  S.nomA = S.nomA.trim(); S.nomB = S.nomB.trim();
+  S.joueurs.forEach(p => p.nom = p.nom.trim());
   const f = document.querySelector(".billet"); f.classList.add("composte");
   S.variantes = SCENES.map(() => Math.random() < 0.5 ? 0 : 1);   // un tirage par partie
-  setTimeout(() => { S.joueur = "A"; S.scene = 0; S.repA = []; S.repB = []; aller("scene"); }, 750);
+  setTimeout(() => { S.joueur = 0; S.scene = 0; S.joueurs.forEach(p => { p.rep = []; p.bonus = []; }); aller("scene"); }, 750);
 }
 function repondre(k, btn){
   btn.classList.add("choisi");
   setTimeout(() => {
-    const rep = S.joueur === "A" ? S.repA : S.repB;
+    const rep = S.joueurs[S.joueur].rep;
     rep[S.scene] = k; rep.length = S.scene + 1;
     if (S.scene < SCENES.length - 1){ S.scene++; rendre(); return; }
-    if (S.joueur === "A"){ if (S.solo) aller("envoi"); else aller("passe"); }
+    if (S.invite) aller("calcul");
+    else if (S.solo) aller("envoi");
+    else if (S.joueur < nb() - 1) aller("passe");
     else aller("calcul");
   }, 180);
 }
-function validerInvite(){ S.nomB = document.getElementById("nB").value.trim() || "Joueur 2"; S.joueur = "B"; S.scene = 0; S.repB = []; aller("scene"); }
+function validerInvite(){ S.joueurs[1].nom = document.getElementById("nB").value.trim() || "Joueur 2"; S.joueur = 1; S.scene = 0; S.joueurs[1].rep = []; aller("scene"); }
 function memoriserAffichees(){ const v = S.verdict; [v.match, v.pepite, v.gros].forEach(d => d && S.deja.push(d.id)); }
 function garder(id){ S.garde = DESTINATIONS.find(d => d.id === id); marquerGarde(id); memoriserAffichees(); aller("calcul"); }
 function relancer(){
@@ -784,11 +853,11 @@ function relancer(){
 function relancerQuandMeme(){ memoriserAffichees(); aller("calcul"); }
 function recommencerTest(){
   S.deja = []; S.garde = null; S.arbitre = null; S.relances = 0; S.verdict = null;
-  S.bonusA = []; S.bonusB = []; S.bonusFait = false; S.duels = null;
+  S.joueurs.forEach(p => p.bonus = []); S.bonusFait = false; S.duels = null;
   if (!S.invite) S.variantes = S.variantes.map(x => 1 - x);   // on recommence avec les autres scènes
   S.scene = 0;
-  if (S.invite){ S.repB = []; S.joueur = "B"; }
-  else { S.repA = []; S.repB = []; S.joueur = "A"; }
+  if (S.invite){ S.joueurs[1].rep = []; S.joueur = 1; }
+  else { S.joueurs.forEach(p => p.rep = []); S.joueur = 0; }
   aller("scene");
 }
 function viderCarnet(btn){
@@ -847,7 +916,7 @@ function ouvrirMediation(){ aller("mediation"); }
 function appliquerMediation(){ S.arbitre = S.med.gagnant; memoriserAffichees(); S.med = null; aller("calcul"); }
 const LEURRES = ["FROMENT","FRAMBOISE","FORMAGE","FROMAGER ?","FAUX MAGE","FROTTAGE","PAS ENCORE"];
 function duelPrep(){
-  S.med = {mot:"Posez vos pouces", messages:{}, fini:false, pret:false};
+  S.med = {mot:"Posez vos pouces", messages:{}, fini:false, pret:false, paire: pairePlusOpposee()};
   aller("duel");
   let etapes = 2 + Math.floor(Math.random()*4);
   const suite = () => {
@@ -861,22 +930,32 @@ function duelPrep(){
 function majMot(){ const el = document.getElementById("mot"); if (el) el.textContent = S.med.mot; }
 function duelTape(j){
   const m = S.med; if (!m || m.fini) return;
-  const autre = j === "A" ? "B" : "A";
+  const autre = m.paire[0] === j ? m.paire[1] : m.paire[0];
   clearTimeout(m.t); m.fini = true;
   if (m.pret){ m.gagnant = j; m.perdant = autre; m.messages[j] = "Premier sur le fromage !"; m.messages[autre] = "Trop lent"; m.mot = "FROMAGE"; }
   else { m.gagnant = autre; m.perdant = j; m.messages[j] = "Faux départ !"; m.messages[autre] = "Gagné par forfait"; m.mot = m.mot + " ≠ FROMAGE"; }
   rendre();
 }
-function chifoumiDebut(){ S.med = {etape:"A"}; aller("chifoumi"); }
+function chifoumiDebut(){ S.med = {manche: 0}; chifoumiManche(tous()); }
+function chifoumiManche(participants){
+  S.med = {...S.med, participants: [...participants], tour: 0, choix: {}, etape: "choix", manche: (S.med.manche || 0) + 1, resultat: null};
+  aller("chifoumi");
+}
 function chifoumiChoix(k){
-  if (S.med.etape === "A"){ S.med.a = k; S.med.etape = "passe"; }
-  else { S.med.b = k; S.med.etape = "face"; }
-  rendre();
+  const m = S.med; m.choix[m.participants[m.tour]] = k;
+  if (m.tour < m.participants.length - 1){ m.tour++; m.etape = "passe"; rendre(); return; }
+  const armes = new Set(m.participants.map(i => m.choix[i]));
+  if (armes.size !== 2) m.resultat = {egalite: true};
+  else {
+    const [x, y] = [...armes], arme = CHIFOUMI[x].bat === y ? x : y;
+    m.resultat = {arme, gagnants: m.participants.filter(i => m.choix[i] === arme)};
+  }
+  m.etape = "resultat"; rendre();
 }
 
 /* --- Partage --- */
 function partagerLien(complet){
-  const texte = complet ? "Le verdict est tombé : on va où ?" : `Où qu'on va ? ${S.nomA} te lance un défi de week-end.`;
+  const texte = complet ? "Le verdict est tombé : on va où ?" : `Où qu'on va ? ${nomDe(0)} te lance un défi de week-end.`;
   partager(lien(complet), texte);
 }
 async function partager(url, texte){
