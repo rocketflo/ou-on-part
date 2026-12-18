@@ -33,7 +33,7 @@
    estimations (train A/R pour 2 + 1 nuit + repas). Tout est indicatif.
    ========================================================= */
 
-const VERIFIES = ["nice","aveyron","bruges","cologne","bale","lausanne","stuttgart","barcelone","somme","perche","vezelay","laon","dieppe","nivernais","ardennes","briare","jura","granville","croisic"];
+const VERIFIES = ["touquet","mers","fecamp","nice","aveyron","bruges","cologne","bale","lausanne","stuttgart","barcelone","somme","perche","vezelay","laon","dieppe","nivernais","ardennes","briare","jura","granville","croisic"];
 
 const DESTINATIONS = [
   // ---------- GARE DU NORD ----------
@@ -61,6 +61,22 @@ const DESTINATIONS = [
   {id:"zurich", n:"Zurich", g:"Paris Gare de Lyon", a:"Zürich HB (via Bâle)", t:244, ap:1, tr:"INTL", r:"INTL", km:null, d:["long"], b:[900,1600], p:{vi:2,na:2,de:2}, l:["chambre dans la vieille ville","bain flottant sur la Limmat"], x:"On s'y baigne en pleine ville, entre deux banques. L'eau est propre, les banques aussi, officiellement."},
   {id:"turin", n:"Turin", g:"Paris Gare de Lyon", a:"Torino Porta Susa", t:345, ap:1, tr:"INTL", r:"INTL", km:null, d:["long"], b:[700,1200], p:{ga:3,cu:2,vi:2}, l:["appartement sous les arcades","chambre dans un palais baroque"], x:"L'apéritif a été inventé ici, le chocolat aux noisettes aussi. Turin assume d'être la capitale de la gourmandise discrète."},
   {id:"barcelone", n:"Barcelone", g:"Paris Gare de Lyon", a:"Barcelona Sants", t:410, tr:"INTL", r:"INTL", km:null, d:["long"], b:[800,1400], p:{vi:3,cu:2,ga:2,de:1}, l:["appartement dans le Gòtic","chambre avec terrasse sur les toits"], x:"Une basilique en chantier depuis 1882, et des gens qui dînent à 22 h comme si c'était normal. C'est normal."},
+
+  // ---------- FOURNÉE 1 (déc. 2026) : détente, insolite, vélo à moins de 80 km ----------
+  {id:"bagnoles", ot:"Bagnoles-de-l'Orne", n:"Bagnoles-de-l'Orne", g:"Paris Montparnasse", a:"Argentan (puis car ou taxi, ≈ 30 km)", t:150, ap:1, tr:"TER", r:"NOR", km:null, c:1, b:[350,600], p:{de:3,na:2,cu:1}, l:["chambre Belle Époque près des thermes","cabane en forêt d'Andaine"], x:"Une ville thermale au bord d'un lac, des villas Belle Époque et une forêt tout autour. Ici, on vient officiellement pour ne rien faire."},
+  {id:"touquet", ot:"Le Touquet-Paris-Plage", n:"Le Touquet-Paris-Plage", g:"Paris Nord", a:"Étaples-Le Touquet", t:130, tr:"TER", r:"HDF", km:null, vv:1, b:[400,750], p:{de:2,na:2,vi:1,ga:1,ac:1}, l:["villa anglo-normande dans la pinède","hôtel face à la mer"], x:"Une station balnéaire plantée dans une forêt de pins, et des chars à voile sur une plage immense. Paris-Plage, sans le périphérique."},
+  {id:"mers", ot:"Mers-les-Bains", n:"Mers-les-Bains & Le Tréport", g:"Paris Nord", a:"Le Tréport-Mers-les-Bains", t:160, tr:"TER", r:"HDF", km:null, c:1, b:[300,550], p:{de:2,in:2,cu:1,na:1}, l:["villa Belle Époque à bow-window","chambre avec vue depuis la falaise"], x:"Des villas colorées qui rivalisent de balcons, et un funiculaire gratuit pour monter la falaise. La Picardie et la Normandie se partagent la plage."},
+  {id:"guise", ot:"Guise", n:"Familistère de Guise & Thiérache", g:"Paris Nord", a:"Saint-Quentin (puis bus 521, ≈ 45 min)", t:150, ap:1, tr:"TER", r:"HDF", km:null, c:1, b:[250,450], p:{in:3,cu:3,na:1}, l:["chambre d'hôtes en Thiérache","gîte au bord de l'Oise"], x:"Un industriel du XIXe siècle a bâti un palais pour ses ouvriers, avec piscine et théâtre. Une utopie qui a vraiment existé, et qui se visite."},
+  {id:"fecamp", n:"Fécamp", g:"Paris Saint-Lazare", a:"Fécamp (via Bréauté-Beuzeville)", t:160, tr:"TER", r:"NOR", km:null, b:[300,550], p:{cu:2,ga:2,na:2,in:1}, l:["maison de pêcheur sur le port","chambre en haut des falaises"], x:"Un palais néo-gothique construit pour une liqueur, des falaises vertigineuses et des harengs fumés. Fécamp ne fait pas dans la demi-mesure."},
+  {id:"milly", ot:"Milly-la-Forêt", n:"Milly-la-Forêt & le Cyclop", g:"Paris Gare de Lyon (RER D)", a:"Maisse (puis ≈ 7 km à pied ou à vélo)", t:70, ap:1, tr:"IDF", r:"IDF", km:60, vv:1, c:1, b:[200,380], p:{in:3,na:2,cu:2,de:1}, l:["refuge de randonneurs en pleine forêt","chambre d'hôtes dans le village"], x:"Une tête géante de métal et de miroirs, haute de sept étages, cachée dans les bois. Elle ne se visite que d'avril à la Toussaint, le week-end."},
+  {id:"fabuloserie", ot:"Charny Orée de Puisaye", n:"La Fabuloserie & la Puisaye", g:"Paris Bercy", a:"Joigny (puis ≈ 20 km en taxi)", t:85, ap:1, tr:"TER", r:"BFC", km:null, c:1, b:[280,480], p:{in:3,cu:2,de:1}, l:["gîte en Puisaye","chambre d'hôtes dans une longère"], x:"Un millier d'œuvres d'art brut faites par des bricoleurs de génie, et un manège rêvé par un ouvrier agricole. Le musée le plus étrange de l'Yonne."},
+  {id:"rocheguyon", ot:"La Roche-Guyon", n:"La Roche-Guyon & le Vexin", g:"Paris Saint-Lazare", a:"Mantes-la-Jolie (puis bus 95-11)", t:75, ap:1, tr:"IDF", r:"IDF", km:70, vv:1, c:1, b:[220,420], p:{cu:2,na:2,in:1,ac:1}, l:["chambre d'hôtes sous la falaise","gîte dans un village du Vexin"], x:"Un château adossé à une falaise de craie, des salles creusées dans la roche et un potager de plus de 600 arbres fruitiers. Le Moyen Âge en version troglodyte."},
+  {id:"chevreuse", ot:"Vallée de Chevreuse", n:"Vallée de Chevreuse", g:"Paris (RER B)", a:"Saint-Rémy-lès-Chevreuse", t:45, ap:1, tr:"IDF", r:"IDF", km:40, pr:1, b:[180,350], p:{na:2,ac:2,de:1,cu:1}, l:["chambre d'hôtes dans un ancien moulin","gîte au bord de l'Yvette"], x:"La côte des 17 Tournants, que tous les cyclistes parisiens ont maudite au moins une fois. Ensuite : châteaux, étangs et sieste méritée."},
+  {id:"auvers", n:"Auvers-sur-Oise", g:"Paris Nord ou Saint-Lazare", a:"Auvers-sur-Oise (via Pontoise)", t:60, ap:1, tr:"IDF", r:"IDF", km:35, pr:1, b:[180,350], p:{cu:3,de:1,na:1}, l:["chambre d'hôtes au bord de l'Oise","maison de peintre"], x:"Van Gogh y a peint environ 70 toiles en 70 jours. Toi, tu as droit à un week-end et un carnet de croquis."},
+  {id:"chantilly", ot:"Chantilly", n:"Chantilly & Senlis", g:"Paris Nord", a:"Chantilly-Gouvieux", t:25, ap:1, tr:"TER", r:"HDF", km:45, vv:1, b:[250,450], p:{cu:2,ga:2,na:2}, l:["chambre en lisière de forêt","hôtel dans les rues pavées de Senlis"], x:"Un château, des écuries plus grandes que bien des châteaux, et la crème qui porte le nom de la ville. Senlis juste à côté, pour les rues pavées."},
+  {id:"enghien", n:"Enghien-les-Bains", g:"Paris Nord", a:"Enghien-les-Bains", t:15, ap:1, tr:"IDF", r:"IDF", km:15, pr:1, b:[200,400], p:{de:3,vi:1,in:1}, l:["hôtel au bord du lac avec spa","chambre avec vue sur le lac"], x:"Une station thermale à un quart d'heure de Paris, un lac, et un casino pour ceux qui veulent perdre autre chose que leur stress."},
+  {id:"jumieges", ot:"Jumièges", n:"Jumièges & boucles de Seine", g:"Paris Saint-Lazare", a:"Rouen (puis car ou vélo, ≈ 25 km)", t:100, ap:1, tr:"TER", r:"NOR", km:160, vv:1, c:1, b:[250,450], p:{cu:2,na:2,de:1,ac:1}, l:["chambre d'hôtes dans une ferme normande","gîte au bord de la Seine"], x:"Des ruines d'abbaye immenses, des bacs gratuits pour traverser la Seine et des vergers à perte de vue. On vient pour l'abbaye, on reste pour le cidre."},
+  {id:"veules", ot:"Veules-les-Roses", n:"Veules-les-Roses", g:"Paris Saint-Lazare", a:"Yvetot (puis car ou taxi, ≈ 25 km)", t:140, ap:1, tr:"TER", r:"NOR", km:null, c:1, b:[300,550], p:{de:2,na:2,in:1}, l:["chaumière au bord de la Veules","chambre face à la mer"], x:"Le plus petit fleuve de France, à peine plus d'un kilomètre, des cressonnières et des moulins. On le longe en une heure, on le raconte pendant des années."},
 
   // ---------- SAINT-LAZARE ----------
   {id:"giverny", n:"Giverny & Vernon", g:"Paris Saint-Lazare", a:"Vernon-Giverny", t:50, ap:1, tr:"TER", r:"NOR", km:80, vv:1, b:[220,420], p:{cu:2,de:2,na:2}, l:["chambre d'hôtes au bord de la Seine","maison de peintre"], x:"Monet a peint ses nénuphars environ 250 fois. Toi, tu as droit à un week-end."},
@@ -443,6 +459,20 @@ const SANS_VELO = {
 /* ---------- DOS DES CARTES : « À ne pas manquer » ----------
    wp = recherche Wikipédia pour la photo ; f = trois incontournables */
 const ENVIE = {
+  bagnoles:{wp:"Bagnoles-de-l'Orne", f:["Le tour du lac à pied","Les thermes et leurs bains","La forêt d'Andaine et ses légendes"]},
+  touquet:{wp:"Le Touquet-Paris-Plage", f:["Le char à voile sur la grande plage","Les villas cachées dans la pinède","Le marché couvert"]},
+  mers:{wp:"Mers-les-Bains", f:["Le quartier des villas Belle Époque","Le funiculaire du Tréport","La vue depuis les falaises"]},
+  guise:{wp:"Familistère de Guise", f:["Le Palais social et ses appartements","La piscine des ouvriers","Les églises fortifiées de Thiérache"]},
+  fecamp:{wp:"Palais Bénédictine", f:["Le palais Bénédictine","Le cap Fagnet au-dessus du port","Les Pêcheries, musée de la ville"]},
+  milly:{wp:"Le Cyclop", f:["Le Cyclop de Tinguely","La maison de Jean Cocteau","Les rochers du Coquibus"]},
+  fabuloserie:{wp:"La Fabuloserie", f:["La maison et ses mille œuvres","Le manège de Petit Pierre","Le château de Saint-Fargeau, pas loin"]},
+  rocheguyon:{wp:"Château de La Roche-Guyon", f:["Le château et ses salles troglodytes","Le potager-fruitier","La route des Crêtes au-dessus de la Seine"]},
+  chevreuse:{wp:"Vallée de Chevreuse", f:["La côte des 17 Tournants","Le château de la Madeleine","Les petits ponts de Chevreuse"]},
+  auvers:{wp:"Auvers-sur-Oise", f:["La maison de Van Gogh","L'église peinte par Van Gogh","Le château et son parcours impressionniste"]},
+  chantilly:{wp:"Château de Chantilly", f:["Le château et le musée Condé","Les Grandes Écuries","Les rues pavées de Senlis"]},
+  enghien:{wp:"Enghien-les-Bains", f:["Les thermes","Le tour du lac en pédalo","Les villas au bord de l'eau"]},
+  jumieges:{wp:"Abbaye de Jumièges", f:["Les ruines de l'abbaye de Jumièges","Le bac pour traverser la Seine","La route des fruits"]},
+  veules:{wp:"Veules-les-Roses", f:["La Veules, de sa source à la mer","Les cressonnières","Les moulins le long du fleuve"]},
   nice:{wp:"Promenade des Anglais", f:["La promenade des Anglais au réveil","Le marché du cours Saleya","La colline du Château et sa vue"]},
   pyrenees:{wp:"Pont d'Espagne", f:["Le pont d'Espagne et ses cascades","Le lac de Gaube","Le cirque de Gavarnie"]},
   collioure:{wp:"Collioure", f:["Le clocher-phare les pieds dans l'eau","Une dégustation d'anchois","Le chemin du fauvisme, sur les pas de Matisse et Derain"]},
